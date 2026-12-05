@@ -1,0 +1,95 @@
+import {
+  AccountIcon,
+  BellIcon,
+  ChildrenIcon,
+  HomeIcon,
+  LogoutIcon,
+  PlusIcon,
+  SunIcon,
+} from "@/components/icons";
+import type { StaffUser } from "@/lib/mock-data";
+
+interface SidebarProps {
+  roomShortName: string;
+  currentUser: StaffUser;
+}
+
+const navigationItems = [
+  { label: "Feed", href: "#", icon: HomeIcon, active: true },
+  { label: "Niños", href: "#", icon: ChildrenIcon, active: false },
+  { label: "Avisos", href: "#", icon: BellIcon, active: false },
+  { label: "Mi cuenta", href: "#", icon: AccountIcon, active: false },
+];
+
+export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
+  return (
+    <aside className="sticky top-0 hidden h-screen w-[248px] flex-none flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
+      <a href="#" className="flex items-center gap-[11px] px-2 pt-1 pb-[22px]">
+        <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-xl bg-[linear-gradient(155deg,#F8C3A8,#F2937A)] text-white">
+          <SunIcon />
+        </div>
+        <div>
+          <div className="font-display text-[17px] font-semibold leading-none text-ink">
+            OpenDayCare
+          </div>
+          <div className="mt-[2px] text-[11.5px] text-faint">
+            {roomShortName}
+          </div>
+        </div>
+      </a>
+
+      <a
+        href="#"
+        className="mb-[18px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] p-3 text-[14.5px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(238,129,100,0.75)]"
+      >
+        <PlusIcon />
+        Nueva publicación
+      </a>
+
+      <nav className="flex flex-1 flex-col gap-1">
+        {navigationItems.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <a
+              key={item.label}
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={
+                item.active
+                  ? "flex items-center gap-3 rounded-xl bg-coral-soft px-3 py-[11px] text-[14.5px] font-extrabold text-coral-strong"
+                  : "flex items-center gap-3 rounded-xl px-3 py-[11px] text-[14.5px] font-semibold text-[#6E6359]"
+              }
+            >
+              <Icon />
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+
+      <div className="mt-[10px] border-t border-line pt-[14px]">
+        <div className="flex items-center gap-[11px] px-2 py-1.5">
+          <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full bg-[#F2937A] font-display text-base font-semibold text-white">
+            {currentUser.initials}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-extrabold text-ink">
+              {currentUser.name}
+            </div>
+            <div className="text-xs text-faint">
+              {currentUser.role} · {roomShortName}
+            </div>
+          </div>
+          <a
+            href="#"
+            title="Cerrar sesión"
+            className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-cream text-muted"
+          >
+            <LogoutIcon />
+          </a>
+        </div>
+      </div>
+    </aside>
+  );
+}

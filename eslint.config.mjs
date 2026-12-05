@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored reference screens and generated artifacts:
+    "references/**",
+    ".agents/**",
+    ".playwright-mcp/**",
+    ".playwright-ncp/**",
   ]),
 ]);
 
