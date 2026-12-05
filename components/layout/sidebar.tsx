@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   AccountIcon,
   BellIcon,
@@ -15,8 +16,8 @@ interface SidebarProps {
 }
 
 const navigationItems = [
-  { label: "Feed", href: "#", icon: HomeIcon, active: true },
-  { label: "Niños", href: "#", icon: ChildrenIcon, active: false },
+  { label: "Feed", href: "/", icon: HomeIcon, active: true },
+  { label: "Niños", href: "/kids", icon: ChildrenIcon, active: false },
   { label: "Avisos", href: "#", icon: BellIcon, active: false },
   { label: "Mi cuenta", href: "#", icon: AccountIcon, active: false },
 ];
@@ -24,7 +25,7 @@ const navigationItems = [
 export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] flex-none flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
-      <a href="#" className="flex items-center gap-[11px] px-2 pt-1 pb-[22px]">
+      <Link href="/" className="flex items-center gap-[11px] px-2 pt-1 pb-[22px]">
         <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-xl bg-[linear-gradient(155deg,#F8C3A8,#F2937A)] text-white">
           <SunIcon />
         </div>
@@ -36,7 +37,7 @@ export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
             {roomShortName}
           </div>
         </div>
-      </a>
+      </Link>
 
       <a
         href="#"
@@ -51,7 +52,7 @@ export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
           const Icon = item.icon;
 
           return (
-            <a
+            <Link
               key={item.label}
               href={item.href}
               aria-current={item.active ? "page" : undefined}
@@ -63,7 +64,7 @@ export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
             >
               <Icon />
               {item.label}
-            </a>
+            </Link>
           );
         })}
       </nav>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronRightIcon } from "@/components/icons";
 import type { Child } from "@/lib/mock-data";
 
@@ -11,11 +12,11 @@ export function KidCard({ child }: KidCardProps) {
   const subtitle =
     child.parentsLinked === null
       ? `${child.age} años · sin padres vinculados`
-      : `${child.age} años · ${child.parentsLinked} padre${child.parentsLinked !== 1 ? "es vinculados" : " vinculado"}`;
+      : `${child.age} años · ${child.parentsLinked} padre${child.parentsLinked !== 1 ? "es" : ""} vinculado${child.parentsLinked !== 1 ? "s" : ""}`;
 
   return (
-    <a
-      href="#"
+    <Link
+      href="/kids-profile"
       className="kid flex items-center gap-[14px] min-w-0 rounded-[18px] border border-line bg-surface p-[16px] shadow-[0_4px_14px_-12px_rgba(120,90,60,0.5)] transition-[0.15s] hover:border-[#F2A78E] hover:-translate-y-[2px]"
     >
       <div
@@ -46,6 +47,6 @@ export function KidCard({ child }: KidCardProps) {
       ) : (
         <ChevronRightIcon className="flex-none" />
       )}
-    </a>
+    </Link>
   );
 }

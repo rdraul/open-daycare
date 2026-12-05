@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/icons";
 import type { ChildProfileData } from "@/lib/mock-data";
 
@@ -8,13 +9,13 @@ interface ChildProfileHeaderProps {
 export function ChildProfileHeader({ data }: ChildProfileHeaderProps) {
   return (
     <>
-      <a
-        href="#"
+      <Link
+        href="/kids"
         className="flex items-center gap-[7px] mb-[20px] text-[14px] font-bold text-muted"
       >
         <ArrowLeftIcon />
         Volver a Niños
-      </a>
+      </Link>
       <div className="flex gap-[26px] items-start flex-wrap">
         <div className="flex-1 min-w-[300px] flex flex-col gap-[18px]">
           <div className="flex items-center gap-[18px]">
