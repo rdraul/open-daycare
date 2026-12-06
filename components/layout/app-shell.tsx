@@ -7,16 +7,18 @@ interface AppShellProps {
   roomShortName: string;
   currentUser: StaffUser;
   children: ReactNode;
+  onOpenNewPost?: () => void;
 }
 
 export function AppShell({
   roomShortName,
   currentUser,
   children,
+  onOpenNewPost,
 }: AppShellProps) {
   return (
     <div className="flex min-h-screen bg-cream lg:h-screen lg:overflow-hidden">
-      <Sidebar roomShortName={roomShortName} currentUser={currentUser} />
+      <Sidebar roomShortName={roomShortName} currentUser={currentUser} onOpenNewPost={onOpenNewPost} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar currentUser={currentUser} />

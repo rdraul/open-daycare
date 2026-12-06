@@ -14,12 +14,8 @@ export default function NinosPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [children, setChildren] = useState<Child[]>(ninosPageData.children);
 
-  const handleAddChild = (newChild: Omit<Child, "id">) => {
-    const child: Child = {
-      ...newChild,
-      id: `child-${Date.now()}`,
-    };
-    setChildren((prev) => [...prev, child]);
+  const handleAddChild = (newChild: Child) => {
+    setChildren((prev) => [...prev, newChild]);
     setIsAddOpen(false);
   };
 

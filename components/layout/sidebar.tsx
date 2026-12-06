@@ -13,6 +13,7 @@ import type { StaffUser } from "@/lib/mock-data";
 interface SidebarProps {
   roomShortName: string;
   currentUser: StaffUser;
+  onOpenNewPost?: () => void;
 }
 
 const navigationItems = [
@@ -22,7 +23,7 @@ const navigationItems = [
   { label: "Mi cuenta", href: "#", icon: AccountIcon, active: false },
 ];
 
-export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
+export function Sidebar({ roomShortName, currentUser, onOpenNewPost }: SidebarProps) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] flex-none flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
       <Link href="/" className="flex items-center gap-[11px] px-2 pt-1 pb-[22px]">
@@ -39,13 +40,14 @@ export function Sidebar({ roomShortName, currentUser }: SidebarProps) {
         </div>
       </Link>
 
-      <a
-        href="#"
+      <button
+        type="button"
+        onClick={onOpenNewPost}
         className="mb-[18px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] p-3 text-[14.5px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(238,129,100,0.75)]"
       >
         <PlusIcon />
         Nueva publicación
-      </a>
+      </button>
 
       <nav className="flex flex-1 flex-col gap-1">
         {navigationItems.map((item) => {

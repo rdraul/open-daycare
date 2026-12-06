@@ -1,12 +1,25 @@
+"use client";
+
+import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { ChildAllergiesCard } from "@/components/child-profile/child-allergies-card";
 import { ChildInfoCard } from "@/components/child-profile/child-info-card";
 import { ChildProfileHeader } from "@/components/child-profile/child-profile-header";
 import { ParentsList } from "@/components/child-profile/parents-list";
 import { ResumenDiaButton } from "@/components/child-profile/resumen-dia-button";
+import { LinkParentModal } from "@/components/ninos/link-parent-modal";
 import { childProfileData } from "@/lib/mock-data";
+import type { Parent } from "@/lib/mock-data";
 
 export default function PerfilNinoPage() {
+  const [showLinkParent, setShowLinkParent] = useState(false);
+  const [parents, setParents] = useState<Parent[]>(childProfileData.parents);
+
+  const handleLinkParent = (parent: Parent) => {
+    setParents((prev) => [...prev, parent]);
+    setShowLinkParent(false);
+  };
+
   return (
     <AppShell
       roomShortName={childProfileData.room}
@@ -34,10 +47,16 @@ export default function PerfilNinoPage() {
           </div>
           <div className="w-[300px] flex-none flex flex-col gap-[14px]">
             <ResumenDiaButton />
-            <ParentsList parents={childProfileData.parents} />
+            <ParentsList parents={parents} onLinkClick={() => setShowLinkParent(true)} />
           </div>
         </div>
       </div>
+      <LinkParentModal
+        open={showLinkParent}
+        kidName={childProfileData.child.name}
+        onClose={() => setShowLinkParent(false)}
+        onLink={handleLinkParent}
+      />
     </AppShell>
   );
 }
