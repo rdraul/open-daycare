@@ -1,4 +1,4 @@
-const { chromium } = require("playwright");
+const { chromium } = await import("playwright");
 
 (async () => {
   const browser = await chromium.launch();

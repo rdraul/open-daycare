@@ -1,6 +1,6 @@
 # SPEC 03 — Pantallas de autenticación: Login y Activar cuenta
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01 — Home con feed de la guardería
 > **Fecha:** 2026-12-05
 > **Objetivo:** Replicar `references/pantallas/login.dc.html` y `references/pantallas/activar-cuenta.dc.html` como rutas `/auth/login` y `/auth/activate-account`, sin selector de roles en login, con datos estáticos y sin autenticación real.
@@ -83,18 +83,18 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] `npm run dev` sirve `/auth/login` y `/auth/activate-account` sin errores en consola.
-- [ ] `npm run lint` y `npm run build` terminan sin errores.
-- [ ] `/auth/login` no muestra el bloque "INGRESO COMO" ni botones "Personal" / "Familia".
-- [ ] `/auth/login` muestra campos Email y Contraseña, enlace "¿Olvidaste tu contraseña?", CTA "Iniciar sesión" y link a activar cuenta.
-- [ ] `/auth/login` input Email trae valor por defecto `caro@opendaycare.com`.
-- [ ] `/auth/activate-account` muestra tarjeta "Mateo · Sala Soles", campos Código (`7K4P9`), Email (`lucia.fernandez@gmail.com`) y Crear contraseña, checkbox de autorización marcado, CTA "Activar mi cuenta" y link a login.
-- [ ] CTA "Iniciar sesión" apunta a `/`; link activar cuenta apunta a `/auth/activate-account`; CTA "Activar mi cuenta" apunta a `/`; link "Ya tenés cuenta" apunta a `/auth/login`.
-- [ ] Fredoka se aplica a la marca, títulos y nombres; Nunito al resto del texto.
-- [ ] Fondos, gradientes, bordes y sombras coinciden con la referencia HTML (`#FBF4EC`, `#F2937A`, CTA `#F4977E`→`#EE8164`, etc.).
-- [ ] Existen capturas en `.playwright-ncp/auth-login-desktop-1440.png`, `auth-login-mobile-390.png`, `auth-activate-account-desktop-1440.png`, `auth-activate-account-mobile-390.png` con paridad visual respecto de la referencia.
-- [ ] No se agregaron dependencias nuevas a `package.json`.
-- [ ] No se agregó mock nuevo ni estado de cliente.
+- [x] `npm run dev` sirve `/auth/login` y `/auth/activate-account` sin errores en consola.
+- [x] `npm run lint` y `npm run build` terminan sin errores.
+- [x] `/auth/login` no muestra el bloque "INGRESO COMO" ni botones "Personal" / "Familia".
+- [x] `/auth/login` muestra campos Email y Contraseña, enlace "¿Olvidaste tu contraseña?", CTA "Iniciar sesión" y link a activar cuenta.
+- [x] `/auth/login` input Email trae valor por defecto `caro@opendaycare.com`.
+- [x] `/auth/activate-account` muestra tarjeta "Mateo · Sala Soles", campos Código (`7K4P9`), Email (`lucia.fernandez@gmail.com`) y Crear contraseña, checkbox de autorización marcado, CTA "Activar mi cuenta" y link a login.
+- [x] CTA "Iniciar sesión" apunta a `/`; link activar cuenta apunta a `/auth/activate-account`; CTA "Activar mi cuenta" apunta a `/`; link "Ya tenés cuenta" apunta a `/auth/login`.
+- [x] Fredoka se aplica a la marca, títulos y nombres; Nunito al resto del texto.
+- [x] Fondos, gradientes, bordes y sombras coinciden con la referencia HTML (`#FBF4EC`, `#F2937A`, CTA `#F4977E`→`#EE8164`, etc.).
+- [x] Existen capturas en `.playwright-ncp/auth-login-desktop-1440.png`, `auth-login-mobile-390.png`, `auth-activate-account-desktop-1440.png`, `auth-activate-account-mobile-390.png` con paridad visual respecto de la referencia.
+- [x] No se agregaron dependencias nuevas a `package.json`.
+- [x] No se agregó mock nuevo ni estado de cliente.
 
 ## Decisiones tomadas y descartadas
 
