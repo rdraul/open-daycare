@@ -41,6 +41,35 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 - Playwright Screenshots y cualquier cosa relacionada a Playwright tienen que estar en la carpeta .playwright-ncp.
 - Context7 Usaremos este MCP para traer la documentacion actualizada del framework.
+- Supabase Usaremos este MCP/skill para operaciones de base de datos, autenticación, storage y funciones Edge.
+
+## Supabase
+
+**Skill: supabase** — Esta skill provee guías completas para trabajar con Supabase incluyendo:
+
+- Principios básicos: Supabase cambia frecuentemente, verificar changelog antes de implementar
+- CLI: Comandos conocidos y gotchas (db query, db advisors, login token handling)
+- MCP Server: Configuración y troubleshooting de conexión
+- Seguridad: Checklist completa incluyendo auth, RLS, views, storage, API keys
+- Schema changes: Declarative vs Imperative migrations
+- Debugging: Monitoreo y debugging documentation requerida
+
+Antes de implementar cualquier feature de Supabase, usar los métodos de documentación en priority order:
+1. MCP `search_docs` tool
+2. Fetch docs pages as markdown
+3. Web search para topics específicos
+
+### Migraciones y cambios de base de datos
+
+**Regla obligatoria:** todo cambio a la base de datos se hace con una migración versionada en `supabase/migrations/`. Esto incluye crear, alterar o eliminar tablas, columnas, índices, enums, funciones, triggers, políticas RLS y datos semilla o correcciones de datos. Nunca aplicar DDL directamente con `execute_sql`, desde el dashboard ni desde el SQL Editor.
+
+- Usar el MCP de Supabase `apply_migration` para cambios de esquema (DDL) y datos semilla; reservar `execute_sql` solo para lecturas y verificación.
+- Nombrar el archivo `YYYYMMDDHHmmss_snake_case_description.sql` con el mismo timestamp y versión que registra Supabase en `list_migrations`.
+- No editar ni re-ejecutar una migración ya aplicada. Cualquier corrección posterior va en una migración nueva.
+- Mantener el nombre del archivo local sincronizado con la versión remota para evitar drift entre `supabase/migrations/` y la base de datos.
+- Antes de aplicar: revisar tablas, migraciones y RLS existentes, y confirmar que el cambio no pisa trabajo previo.
+- Después de aplicar: verificar el resultado real con consultas de solo lectura y dejar evidencia (columnas, filas, políticas).
+- Si un cambio contradice un spec o una decisión documentada, detenerse y pedir confirmación antes de aplicarlo.
 
 ## Spec Driven Development
 
