@@ -1,6 +1,24 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createServerClient } from "@/utils/supabase/server";
+import { signIn } from "@/auth/login/actions";
 
 export default function LoginPage() {
+  const handleSubmit = async (e: React.SubmitEvent) => {
+    e.preventDefault();
+    const result = await signIn(null, {
+      // @ts-expect-type-error
+      target: e.target as HTMLFormElement,
+    });
+    
+    if (result.error) {
+      alert(result.error);
+    }
+    // signIn already redirects on success, pero agregamos un fallback
+    revalidatePath('/', 'layout');
+    redirect('/');
+  };
+
   return (
     <div className="min-h-screen grid grid-cols-[1.05fr_1fr] bg-[#FBF4EC] text-[#3F362E] font-sans antialiased">
       {/* Left panel — brand */}
@@ -57,34 +75,41 @@ export default function LoginPage() {
             Ingresá para ver el día de hoy.
           </p>
 
-          <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[9px]">
-            EMAIL
-          </div>
-          <input
-            defaultValue="caro@opendaycare.com"
-            type="email"
-            className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[18px] font-sans"
-          />
-          <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[8px]">
-            CONTRASEÑA
-          </div>
-          <input
-            type="password"
-            placeholder="••••••••"
-            className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[10px] font-sans"
-          />
-          <div className="text-right mb-[20px]">
-            <span className="text-[#C5503A] text-[13.5px] font-bold cursor-pointer">
-              ¿Olvidaste tu contraseña?
-            </span>
-          </div>
+          <form onSubmit={handleSubmit}>
+            <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[9px]">
+              EMAIL
+            </div>
+            <input
+              defaultValue="caro@opendaycare.com"
+              type="email"
+              className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[18px] font-sans"
+              id="email"
+            />
+            <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[8px]">
+              CONTRASEÑA
+            </div>
+            <input
+              type="password"
+              placeholder="••••••••"
+              className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[10px] font-sans"
+              id="password"
+            />
+            <div className="text-right mb-[20px]">
+              <span className="text-[#C5503A] text-[13.5px] font-bold cursor-pointer">
+                ¿Olvidaste tu contraseña?
+              </span>
+            </div>
 
-          <Link href="/" className="block text-center w-full py-[15px] rounded-[15px] bg-gradient-to-b from-[#F4977E] to-[#EE8164] text-white font-black text-[16px] shadow-[0_10px_22px_-8px_rgba(238,129,100,0.7)]">
-            Iniciar sesión
-          </Link>
+            <button
+              type="submit"
+              className="block text-center w-full py-[15px] rounded-[15px] bg-gradient-to-b from-[#F4977E] to-[#EE8164] text-white font-black text-[16px] shadow-[0_10px_22px_-8px_rgba(238,129,100,0.7)]"
+            >
+              Iniciar sesión
+            </button>
+          </form>
 
           <p className="text-center mt-[24px] text-[#94887B] text-[14.5px]">
-            ¿Te invitó la guardería?{" "}
+            ¿Te invitó la guardería?
             <Link href="/auth/activate-account" className="text-[#C5503A] font-black">
               Activá tu cuenta
             </Link>

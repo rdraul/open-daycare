@@ -15,6 +15,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Middleware configuration
+  // See: https://nextjs.org/docs/app/building-your-application/routing/middleware
+  middleware: [],
 };
 
 export default nextConfig;

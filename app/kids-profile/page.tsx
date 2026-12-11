@@ -23,11 +23,6 @@ export default function PerfilNinoPage() {
   return (
     <AppShell
       roomShortName={childProfileData.room}
-      currentUser={{
-        name: "Caro Giménez",
-        role: "Maestra",
-        initials: "C",
-      }}
     >
       <div className="mx-auto w-full max-w-[820px] px-4 pt-[34px] pb-20 sm:px-10">
         <ChildProfileHeader data={childProfileData} />

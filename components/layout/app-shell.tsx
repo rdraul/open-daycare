@@ -1,27 +1,52 @@
 import type { ReactNode } from "react";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
 import { Sidebar } from "@/components/layout/sidebar";
-import type { StaffUser } from "@/lib/mock-data";
+import { createServerClient } from "@/utils/supabase/server";
 
 interface AppShellProps {
   roomShortName: string;
-  currentUser: StaffUser;
   children: ReactNode;
   onOpenNewPost?: () => void;
 }
 
-export function AppShell({
+export async function AppShell({
   roomShortName,
-  currentUser,
   children,
   onOpenNewPost,
 }: AppShellProps) {
+  // Create Supabase server client to get the real user session
+  const supabase = await createServerClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  // Extract user data for the sidebar and top bar
+  const sidebarUser = session
+    ? {
+        name:
+          session.user.user_metadata?.name ||
+          session.user.email?.split("@")[0] ||
+          "Usuario",
+        role: session.user.role || "Maestra",
+        initials:
+          session.user.user_metadata?.initials ||
+          (session.user.email?.split("@")[0] || "U")
+            .split("")
+            .join("")
+            .toUpperCase().substring(0, 2),
+      }
+    : undefined;
+
   return (
     <div className="flex min-h-screen bg-cream lg:h-screen lg:overflow-hidden">
-      <Sidebar roomShortName={roomShortName} currentUser={currentUser} onOpenNewPost={onOpenNewPost} />
+      <Sidebar
+        roomShortName={roomShortName}
+        currentUser={sidebarUser}
+        onOpenNewPost={onOpenNewPost}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileTopBar currentUser={currentUser} />
+        <MobileTopBar currentUser={sidebarUser} />
 
         <main className="min-w-0 flex-1 lg:h-screen lg:overflow-y-auto">
           {children}

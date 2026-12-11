@@ -122,22 +122,6 @@ export const NEW_POST_TYPE_COLORS: Record<NewPostType, { bg: string; text: strin
   announcement: { bg: "#CCD8F4", text: "#4E72C8" },
 };
 
-export type NewPostTarget =
-  | { type: "kid"; id: string; name: string; initial: string; avatarBg: string; avatarColor: string }
-  | { type: "all"; label: string };
-
-export function getNewPostTargets(): NewPostTarget[] {
-  const kids = ninosPageData.children.map((c) => ({
-    type: "kid" as const,
-    id: c.id,
-    name: c.name,
-    initial: c.initials,
-    avatarBg: c.avatarBg,
-    avatarColor: c.avatarText,
-  }));
-  return [...kids, { type: "all" as const, label: "Toda la sala" }];
-}
-
 export interface Parent {
   id: string;
   name: string;

@@ -42,11 +42,44 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Playwright Screenshots y cualquier cosa relacionada a Playwright tienen que estar en la carpeta .playwright-ncp.
 - Context7 Usaremos este MCP para traer la documentacion actualizada del framework.
 
+## Integración de Base de Datos con Supabase y Next.js
+
+Hemos configurado la integración de Supabase con Next.js usando los siguientes paquetes:
+
+- `@supabase/ssr`: Proporciona `createServerClient` y `createBrowserClient` para manejar sesiones de Supabase en aplicaciones Next.js.
+- `@supabase/supabase-js`: Cliente oficial de JavaScript para Interactuar con la API de Supabase.
+
+### Arquitectura Utilizada
+
+1. **Cliente del lado del servidor** (`utils/supabase/server.ts`):
+   - Usa `createServerClient` con manejo de cookies `next/headers`
+   - Permite operaciones en componentes del lado del servidor con refresco de sesión
+
+2. **Cliente del lado del cliente** (`utils/supabase/client.ts`):
+   - Usa `createBrowserClient` para componentes de React
+   - Inicializa con URL y clave pública de entorno
+
+3. **Middleware** (`utils/supabase/middleware.ts`):
+   - Refresca sesiones de usuario automáticamente
+   - Maneja la actualización de cookies en cada petición
+
+4. **Variables de entorno** (`.env.local`):
+   - `NEXT_PUBLIC_SUPABASE_URL`: URL del proyecto Supabase
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Clave pública publishable
+
+### Convenios de Código
+
+- Los helpers de Supabase se ubican en `utils/supabase/`
+- Los componentes que necesiten autenticación deben usar el cliente del servidor
+- Las variables de entorno sensibles van en `.env.local` y nunca en el código fuente
+- Las consultas a la base de datos siguen el patrón: `supabase.from('tabla').select()`
+
 ## Spec Driven Development
 
 - /spec Usaremos esta habilidad para crear las especificaciones.
 - /spec-impl Usaremos esta skill para hacer las implementaciones 
 - /spec-verify Usaremos este comando para verificar, corregir y marcar los criterios de aceptación.
+- Cualquier spec o archivo relacionado con base de datos debe crearse en `specs/database/`.
 
 ## Reglas de codigo
 

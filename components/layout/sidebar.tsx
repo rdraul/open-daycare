@@ -8,22 +8,74 @@ import {
   PlusIcon,
   SunIcon,
 } from "@/components/icons";
-import type { StaffUser } from "@/lib/mock-data";
+import { createServerClient } from "@/utils/supabase/server";
 
-interface SidebarProps {
-  roomShortName: string;
-  currentUser: StaffUser;
-  onOpenNewPost?: () => void;
+// Type that works for both mock data and Supabase user
+type SidebarUser = {
+  name: string;
+  role: string;
+  initials: string;
+};
+
+// Extended type that also supports Supabase user metadata
+type SupabaseUser = {
+  name?: string;
+  email?: string;
+  user_metadata?: {
+    name?: string;
+  };
+  role?: string;
+};
+
+// Extract user data from Supabase session, falling back to mock user shape
+function getSidebarUser(
+  user?: SupabaseUser | SidebarUser
+): SidebarUser {
+  if (!user) {
+    // Default fallback user
+    return {
+      name: "Usuario",
+      role: "Maestra",
+      initials: "U",
+    };
+  }
+
+  // If it's a mock StaffUser shape
+  if ("initials" in user && "name" in user && "role" in user) {
+    return {
+      name: user.name,
+      role: user.role,
+      initials: user.initials,
+    };
+  }
+
+  // If it's a Supabase user
+  const name =
+    user.name ||
+    user.user_metadata?.name ||
+    user.email?.split("@")[0] ||
+    "Usuario";
+
+  const initials =
+    user.initials ||
+    (name ? name.split(" ").map((n) => n[0]).join("") : "U").substring(0, 2).toUpperCase();
+
+  const role = user.role || "Maestra";
+
+  return {
+    name,
+    role,
+    initials: initials.length > 2 ? initials.substring(0, 2) : initials.toUpperCase(),
+  };
 }
 
-const navigationItems = [
-  { label: "Feed", href: "/", icon: HomeIcon, active: true },
-  { label: "Niños", href: "/kids", icon: ChildrenIcon, active: false },
-  { label: "Avisos", href: "#", icon: BellIcon, active: false },
-  { label: "Mi cuenta", href: "#", icon: AccountIcon, active: false },
-];
+export function Sidebar({ roomShortName, currentUser, onOpenNewPost }: {
+  roomShortName: string;
+  currentUser?: SidebarUser | SupabaseUser;
+  onOpenNewPost?: () => void;
+}) {
+  const sidebarUser = getSidebarUser(currentUser);
 
-export function Sidebar({ roomShortName, currentUser, onOpenNewPost }: SidebarProps) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] flex-none flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
       <Link href="/" className="flex items-center gap-[11px] px-2 pt-1 pb-[22px]">
@@ -74,20 +126,28 @@ export function Sidebar({ roomShortName, currentUser, onOpenNewPost }: SidebarPr
       <div className="mt-[10px] border-t border-line pt-[14px]">
         <div className="flex items-center gap-[11px] px-2 py-1.5">
           <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full bg-[#F2937A] font-display text-base font-semibold text-white">
-            {currentUser.initials}
+            {sidebarUser.initials}
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-sm font-extrabold text-ink">
-              {currentUser.name}
+              {sidebarUser.name}
             </div>
             <div className="text-xs text-faint">
-              {currentUser.role} · {roomShortName}
+              {sidebarUser.role} · {roomShortName}
             </div>
           </div>
           <a
             href="#"
             title="Cerrar sesión"
             className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-cream text-muted"
+            onClick={async () => {
+              // Sign out when clicking the avatar in sidebar
+              const supabase = await createServerClient();
+              const { error } = await supabase.auth.signOut();
+              if (error) console.error("Error signing out:", error);
+              // Reload or redirect
+              window.location.href = "/login";
+            }}
           >
             <LogoutIcon />
           </a>
@@ -96,3 +156,11 @@ export function Sidebar({ roomShortName, currentUser, onOpenNewPost }: SidebarPr
     </aside>
   );
 }
+
+// Keep the old navigation items for reference
+const navigationItems = [
+  { label: "Feed", href: "/", icon: HomeIcon, active: true },
+  { label: "Niños", href: "/kids", icon: ChildrenIcon, active: false },
+  { label: "Avisos", href: "#", icon: BellIcon, active: false },
+  { label: "Mi cuenta", href: "#", icon: AccountIcon, active: false },
+];

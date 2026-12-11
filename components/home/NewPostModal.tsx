@@ -1,22 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
-  getNewPostTargets,
   NEW_POST_TYPE_LABEL,
   NEW_POST_TYPE_COLORS,
+  type Child,
   type NewPostType,
-  type NewPostTarget,
 } from "@/lib/mock-data";
 
 interface NewPostModalProps {
   open: boolean;
+  kids: Child[];
   onClose: () => void;
   onPublish: () => void;
 }
 
-export function NewPostModal({ open, onClose, onPublish }: NewPostModalProps) {
-  const [target, setTarget] = useState<NewPostTarget | null>(null);
+export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalProps) {
+  const allIds = useMemo(() => kids.map((kid) => kid.id), [kids]);
+  const [selectedIds, setSelectedIds] = useState<string[]>(allIds);
   const [type, setType] = useState<NewPostType | null>(null);
   const [description, setDescription] = useState("");
 
@@ -29,12 +30,22 @@ export function NewPostModal({ open, onClose, onPublish }: NewPostModalProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const targets = getNewPostTargets();
+  const allSelected = kids.length > 0 && selectedIds.length === kids.length;
+
+  const toggleChild = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((selectedId) => selectedId !== id) : [...prev, id],
+    );
+  };
+
+  const toggleAll = () => {
+    setSelectedIds((prev) => (prev.length === kids.length ? [] : allIds));
+  };
 
   const handlePublish = () => {
-    if (!target || !type || !description.trim()) return;
+    if (selectedIds.length === 0 || !type || !description.trim()) return;
     onPublish();
-    setTarget(null);
+    setSelectedIds(allIds);
     setType(null);
     setDescription("");
   };
@@ -84,34 +95,46 @@ export function NewPostModal({ open, onClose, onPublish }: NewPostModalProps) {
               PARA
             </div>
             <div className="flex flex-wrap gap-[8px]">
-              {targets.map((t) => {
-                const isSelected =
-                  target?.type === t.type &&
-                  (t.type === "all" ? true : target.type === "kid" && t.type === "kid" && target.id === t.id);
-                const key = t.type === "all" ? "all" : t.id;
+              {kids.map((child) => {
+                const isSelected = selectedIds.includes(child.id);
+
                 return (
                   <button
-                    key={key}
+                    key={child.id}
                     type="button"
-                    onClick={() => setTarget(t)}
-                    className={`flex items-center gap-[6px] rounded-full border px-[14px] py-[8px] text-[13px] font-bold ${
+                    aria-pressed={isSelected}
+                    onClick={() => toggleChild(child.id)}
+                    className={`flex items-center gap-[8px] rounded-full border py-[6px] pr-[14px] pl-[6px] text-[13px] font-bold transition-colors ${
                       isSelected
-                        ? "border-[#D9583C] bg-[#FBE3D8] text-[#D9583C]"
-                        : "border-line bg-white text-ink"
+                        ? "border-ink bg-ink text-white"
+                        : "border-line bg-white text-ink hover:border-[#D8CBBA]"
                     }`}
                   >
-                    {t.type === "kid" && (
-                      <span
-                        className="flex h-[24px] w-[24px] items-center justify-center rounded-full text-[11px] font-semibold"
-                        style={{ backgroundColor: t.avatarBg, color: t.avatarColor }}
-                      >
-                        {t.initial}
-                      </span>
-                    )}
-                    {t.type === "all" ? t.label : t.name}
+                    <span
+                      className="flex h-[26px] w-[26px] items-center justify-center rounded-full font-display text-[12px] font-semibold"
+                      style={{
+                        backgroundColor: isSelected ? child.avatarBg : "#F4ECE1",
+                        color: isSelected ? child.avatarText : "#94887B",
+                      }}
+                    >
+                      {child.initials}
+                    </span>
+                    {child.name.split(" ")[0]}
                   </button>
                 );
               })}
+              <button
+                type="button"
+                aria-pressed={allSelected}
+                onClick={toggleAll}
+                className={`rounded-full border px-[16px] py-[6px] text-[13px] font-bold transition-colors ${
+                  allSelected
+                    ? "border-ink bg-ink text-white"
+                    : "border-line bg-white text-ink hover:border-[#D8CBBA]"
+                }`}
+              >
+                Toda la sala
+              </button>
             </div>
           </div>
 
