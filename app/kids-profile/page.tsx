@@ -1,57 +1,37 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
-import { ChildAllergiesCard } from "@/components/child-profile/child-allergies-card";
-import { ChildInfoCard } from "@/components/child-profile/child-info-card";
-import { ChildProfileHeader } from "@/components/child-profile/child-profile-header";
-import { ParentsList } from "@/components/child-profile/parents-list";
-import { ResumenDiaButton } from "@/components/child-profile/resumen-dia-button";
-import { LinkParentModal } from "@/components/ninos/link-parent-modal";
-import { childProfileData } from "@/lib/mock-data";
-import type { Parent } from "@/lib/mock-data";
+import { ProfileBoard } from "@/app/kids-profile/profile-board";
+import { getChildProfile } from "@/lib/data/child-profile";
 
-export default function PerfilNinoPage() {
-  const [showLinkParent, setShowLinkParent] = useState(false);
-  const [parents, setParents] = useState<Parent[]>(childProfileData.parents);
+// Real data: child by ?id= + linked parents + pending invitations (RLS).
+export const instant = false;
 
-  const handleLinkParent = (parent: Parent) => {
-    setParents((prev) => [...prev, parent]);
-    setShowLinkParent(false);
-  };
+interface KidsProfilePageProps {
+  searchParams: Promise<{ id?: string }>;
+}
+
+export default async function PerfilNinoPage({ searchParams }: KidsProfilePageProps) {
+  const { id } = await searchParams;
+  const bundle = id ? await getChildProfile(id) : null;
+
+  if (!bundle) {
+    return (
+      <AppShell roomShortName="Soles">
+        <div className="mx-auto w-full max-w-[820px] px-4 pt-[34px] pb-20 sm:px-10">
+          <p className="text-[14.5px] text-muted">
+            No se encontró el niño.{" "}
+            <Link href="/kids" className="font-extrabold text-[#C5503A]">
+              Volver a Niños
+            </Link>
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
-    <AppShell
-      roomShortName={childProfileData.room}
-    >
-      <div className="mx-auto w-full max-w-[820px] px-4 pt-[34px] pb-20 sm:px-10">
-        <ChildProfileHeader data={childProfileData} />
-        <div className="flex gap-[26px] items-start flex-wrap">
-          <div className="flex-1 min-w-[300px] flex flex-col gap-[18px]">
-            <ChildAllergiesCard
-              title={childProfileData.allergiesTitle}
-              body={childProfileData.allergiesBody}
-            />
-            <ChildInfoCard
-              rows={[
-                { label: "Fecha de nacimiento", value: childProfileData.birthdate },
-                { label: "Sala", value: childProfileData.room },
-                { label: "Ingreso", value: childProfileData.entryDate },
-              ]}
-            />
-          </div>
-          <div className="w-[300px] flex-none flex flex-col gap-[14px]">
-            <ResumenDiaButton />
-            <ParentsList parents={parents} onLinkClick={() => setShowLinkParent(true)} />
-          </div>
-        </div>
-      </div>
-      <LinkParentModal
-        open={showLinkParent}
-        kidName={childProfileData.child.name}
-        onClose={() => setShowLinkParent(false)}
-        onLink={handleLinkParent}
-      />
+    <AppShell roomShortName={bundle.data.room}>
+      <ProfileBoard data={bundle.data} />
     </AppShell>
   );
 }

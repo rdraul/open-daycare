@@ -134,6 +134,8 @@ export interface Parent {
   initials: string;
   role: string;
   status: ParentStatus;
+  // Set only for pending-invitation entries (enables the resend action).
+  invitationId?: string;
 }
 
 export interface Child {

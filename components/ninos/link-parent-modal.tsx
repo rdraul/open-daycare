@@ -2,25 +2,31 @@
 
 import { useState, useEffect, FormEvent } from "react";
 import { XIcon } from "@/components/icons";
-import type { Parent } from "@/lib/mock-data";
 import { isValidEmail } from "@/lib/mock-data";
+import type { NewInvitationInput, RelationshipType } from "@/lib/invitation-input";
 
 interface LinkParentModalProps {
   open: boolean;
   kidName: string;
   onClose: () => void;
-  onLink: (parent: Parent) => void;
+  onLink: (input: NewInvitationInput) => Promise<{ code: string; emailSent: boolean }>;
 }
 
-const ROLES = ["Mamá", "Papá", "Tutor/a"] as const;
-type Role = (typeof ROLES)[number];
+const ROLES: Array<{ value: RelationshipType; label: string }> = [
+  { value: "mother", label: "Mamá" },
+  { value: "father", label: "Papá" },
+  { value: "guardian", label: "Tutor/a" },
+];
 
 export function LinkParentModal({ open, kidName, onClose, onLink }: LinkParentModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("Mamá");
+  const [role, setRole] = useState<RelationshipType>("mother");
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sentCode, setSentCode] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +37,7 @@ export function LinkParentModal({ open, kidName, onClose, onLink }: LinkParentMo
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const newErrors: { name?: string; email?: string } = {};
     if (!name.trim()) newErrors.name = "El nombre del padre/madre es obligatorio";
@@ -41,20 +47,23 @@ export function LinkParentModal({ open, kidName, onClose, onLink }: LinkParentMo
     if (Object.keys(newErrors).length > 0) return;
 
     setSubmitting(true);
-    const parent: Parent = {
-      id: `parent-${Date.now()}`,
-      name: name.trim(),
-      initials: name.trim().charAt(0).toUpperCase(),
-      role,
-      status: "pendiente",
-    };
-    onLink(parent);
-    setName("");
-    setEmail("");
-    setRole("Mamá");
-    setErrors({});
+    setSubmitError(null);
+    try {
+      const result = await onLink({
+        fullName: name.trim(),
+        email: email.trim(),
+        relationship: role,
+      });
+      setSentCode(result.code);
+      setEmailSent(result.emailSent);
+      setName("");
+      setEmail("");
+      setRole("mother");
+      setErrors({});
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "No se pudo enviar la invitación");
+    }
     setSubmitting(false);
-    onClose();
   };
 
   if (!open) return null;
@@ -147,16 +156,16 @@ export function LinkParentModal({ open, kidName, onClose, onLink }: LinkParentMo
               <div className="flex gap-[8px] flex-wrap">
                 {ROLES.map((r) => (
                   <button
-                    key={r}
+                    key={r.value}
                     type="button"
-                    onClick={() => setRole(r)}
+                    onClick={() => setRole(r.value)}
                     className={`rounded-[12px] border px-[14px] py-[10px] text-[14px] font-bold ${
-                      role === r
+                      role === r.value
                         ? "border-[#9FB8EC] bg-[#CCD8F4] text-[#4E72C8]"
                         : "border-line bg-[#FFFDF9] text-ink"
                     }`}
                   >
-                    {r}
+                    {r.label}
                   </button>
                 ))}
               </div>
@@ -167,11 +176,23 @@ export function LinkParentModal({ open, kidName, onClose, onLink }: LinkParentMo
                 CÓDIGO DE INVITACIÓN
               </label>
               <div className="rounded-[12px] border border-dashed border-[#D8CBBA] bg-[#FBF1D6] px-[16px] py-[14px] text-center">
-                <div className="font-display text-[24px] font-semibold tracking-[4px] text-ink">7K4P9</div>
-                <div className="text-[12px] text-muted mt-[4px]">Vence en 7 días</div>
+                <div className="font-display text-[24px] font-semibold tracking-[4px] text-ink">
+                  {sentCode ?? "••••••"}
+                </div>
+                <div className="text-[12px] text-muted mt-[4px]">
+                  {sentCode
+                    ? emailSent
+                      ? "Te lo enviamos por correo · Vence en 7 días"
+                      : "No se pudo enviar el correo: compartí este código · Vence en 7 días"
+                    : "El código se genera al enviar la invitación · Vence en 7 días"}
+                </div>
               </div>
             </div>
           </div>
+
+          {submitError && (
+            <p className="mt-[14px] text-[12.5px] font-extrabold text-red-600">{submitError}</p>
+          )}
 
           <div className="mt-[20px]">
             <button

@@ -5,9 +5,10 @@ import type { Parent } from "@/lib/mock-data";
 interface ParentsListProps {
   parents: Parent[];
   onLinkClick?: () => void;
+  onResendInvitation?: (invitationId: string) => void;
 }
 
-export function ParentsList({ parents, onLinkClick }: ParentsListProps) {
+export function ParentsList({ parents, onLinkClick, onResendInvitation }: ParentsListProps) {
   return (
     <div className="rounded-[16px] border border-line bg-surface p-[16px] px-[18px]">
       <div className="mb-[14px] text-[12.5px] font-extrabold tracking-[0.8px] text-[#8A7C6D]">
@@ -15,7 +16,7 @@ export function ParentsList({ parents, onLinkClick }: ParentsListProps) {
       </div>
       <div className="flex flex-col gap-[14px]">
         {parents.map((parent) => (
-          <ParentItem key={parent.id} parent={parent} />
+          <ParentItem key={parent.id} parent={parent} onResendInvitation={onResendInvitation} />
         ))}
         <button
           type="button"

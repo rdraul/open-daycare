@@ -16,7 +16,7 @@ export function KidCard({ child }: KidCardProps) {
 
   return (
     <Link
-      href="/kids-profile"
+      href={`/kids-profile?id=${child.id}`}
       className="kid flex items-center gap-[14px] min-w-0 rounded-[18px] border border-line bg-surface p-[16px] shadow-[0_4px_14px_-12px_rgba(120,90,60,0.5)] transition-[0.15s] hover:border-[#F2A78E] hover:-translate-y-[2px]"
     >
       <div

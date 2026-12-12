@@ -20,7 +20,7 @@ export interface KidsBoardData {
   sections: RoomSection[];
 }
 
-interface DbChildRow {
+export interface DbChildRow {
   id: string;
   room_id: string | null;
   full_name: string;
@@ -63,7 +63,7 @@ function birthDateDisplay(birthDate: string | null): string | undefined {
   return formatBirthDateDisplay(`${dd}/${mm}/${yyyy}`);
 }
 
-function mapChildToCard(row: DbChildRow, roomName: string): Child {
+export function mapChildToCard(row: DbChildRow, roomName: string): Child {
   const colors = avatarColorFor(row.id);
   const tags = row.allergy_tags ?? [];
   const knownTags = tags.filter((tag): tag is AllergyType =>

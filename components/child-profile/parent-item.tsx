@@ -2,9 +2,10 @@ import type { Parent } from "@/lib/mock-data";
 
 interface ParentItemProps {
   parent: Parent;
+  onResendInvitation?: (invitationId: string) => void;
 }
 
-export function ParentItem({ parent }: ParentItemProps) {
+export function ParentItem({ parent, onResendInvitation }: ParentItemProps) {
   const statusConfig: Record<
     Parent["status"],
     { bg: string; color: string; label: string }
@@ -31,6 +32,15 @@ export function ParentItem({ parent }: ParentItemProps) {
           {parent.role} ·
           {parent.status === "activa" ? "activa" : "invitación enviada"}
         </div>
+        {parent.invitationId && onResendInvitation && (
+          <button
+            type="button"
+            onClick={() => onResendInvitation(parent.invitationId!)}
+            className="block text-[12px] font-extrabold text-[#C5503A] hover:underline"
+          >
+            Reenviar invitación
+          </button>
+        )}
       </div>
       <span
         className="flex-none text-[10.5px] font-extrabold rounded-[999px] px-[9px] py-[4px]"
