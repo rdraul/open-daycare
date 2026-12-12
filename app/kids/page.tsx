@@ -20,14 +20,7 @@ export default function NinosPage() {
   };
 
   return (
-    <AppShell
-      roomShortName={ninosPageData.roomLabel}
-      currentUser={{
-        name: "Caro Giménez",
-        role: "Maestra",
-        initials: "C",
-      }}
-    >
+    <AppShell roomShortName={ninosPageData.roomLabel}>
       <div className="mx-auto w-full max-w-[880px] px-4 pt-[34px] pb-20 sm:px-10">
         <NinosHeader onAddClick={() => setIsAddOpen(true)} />
         <NinosSearch />

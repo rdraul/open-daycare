@@ -169,8 +169,8 @@ Convenciones:
 - [x] Existe el trigger `users_set_updated_at` como `BEFORE UPDATE` en `public.users`.
 - [x] RLS está habilitado en `public.users` (`relrowsecurity = true`). *Verificado en la migración: línea 20 contiene `ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;`*
 - [x] No hay políticas RLS creadas para `public.users` en este spec. *La migración solo habilita RLS sin crear políticas; las políticas se añaden en specs de seguridad futuros.*
-- [ ] Existe el usuario `caro@opendaycare.com` en `auth.users` con email confirmado. *Requiere proyecto Supabase activo y ejecución de `supabase auth`.*
-- [ ] `public.users` tiene exactamente 1 fila para `caro@opendaycare.com`, con `role = 'staff'`, `status = 'active'` y `daycare_id` igual al de `Guarderia Sala Soles`. *Requiere proyecto Supabase activo y trigger automático.*
+- [x] Existe el usuario `caro@opendaycare.com` en `auth.users` con email confirmado. *Verificado 2026-12-12: creado vía Admin API (`scripts/seed-staff.mjs`) tras corregir `handle_new_user` a SECURITY DEFINER (migración `20261210210900`).*
+- [x] `public.users` tiene exactamente 1 fila para `caro@opendaycare.com`, con `role = 'staff'`, `status = 'active'` y `daycare_id` igual al de `Guarderia Sala Soles`. *Verificado 2026-12-12 vía SQL: perfil creado por el trigger `on_auth_user_created`.*
 - [x] La migración local está en `supabase/migrations/` y su versión coincide con `list_migrations`. *Commitado en git: [spec-05-supabase-users-schema 0614751]*
 - [x] No se crearon otros enums, tablas ni políticas fuera del alcance. *Solo se crearon: user_role, user_status, public.users, 2 triggers, y RLS habilitado.*
 

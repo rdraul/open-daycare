@@ -1,5 +1,4 @@
 import { SunIcon } from "@/components/icons";
-import { createServerClient } from "@/utils/supabase/server";
 
 interface MobileTopBarProps {
   currentUser?: {

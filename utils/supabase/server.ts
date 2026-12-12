@@ -1,11 +1,11 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient as createSsrServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export const createClient = (cookieStore: Awaited<ReturnType<typeof cookies>>) => {
-  return createServerClient(
+  return createSsrServerClient(
     supabaseUrl!,
     supabaseKey!,
     {
@@ -25,4 +25,11 @@ export const createClient = (cookieStore: Awaited<ReturnType<typeof cookies>>) =
       },
     },
   );
+};
+
+// No-arg variant used by AppShell/MobileTopBar/account page: reads
+// cookies internally. Matches the documented helper in AGENTS.md.
+export const createServerClient = async () => {
+  const cookieStore = await cookies();
+  return createClient(cookieStore);
 };
