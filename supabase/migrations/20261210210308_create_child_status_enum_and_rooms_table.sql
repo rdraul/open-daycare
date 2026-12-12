@@ -1,4 +1,4 @@
-﻿CREATE TYPE public.child_status AS ENUM (''active'', ''archived'');
+﻿CREATE TYPE public.child_status AS ENUM ('active', 'archived');
 
 -- Create rooms table
 CREATE TABLE public.rooms (
@@ -11,10 +11,9 @@ CREATE TABLE public.rooms (
 -- Enable RLS
 ALTER TABLE public.rooms ENABLE ROW LEVEL SECURITY;
 
--- Insert 3 default rooms, one of which is  alas soles
--- Using a subquery to get the daycare_id by name from the daycares table
+-- Insert 3 default rooms for the seed daycare, looked up by name (no hardcoded UUID)
 INSERT INTO public.rooms (daycare_id, name)
 SELECT d.id, r.name
-FROM (VALUES (''Soles''), (''Play''), (''Art'')) AS r(name)
+FROM (VALUES ('Soles'), ('Play'), ('Art')) AS r(name)
 CROSS JOIN public.daycares d
-WHERE d.name = ''Guarderia Sala Soles'';
+WHERE d.name = 'Guarderia Sala Soles';
