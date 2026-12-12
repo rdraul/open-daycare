@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import { ProfileBoard } from "@/app/kids-profile/profile-board";
 import { getChildProfile } from "@/lib/data/child-profile";
+import { getCurrentUserContext } from "@/lib/data/current-user";
 
 // Real data: child by ?id= + linked parents + pending invitations (RLS).
 export const instant = false;
@@ -29,9 +30,12 @@ export default async function PerfilNinoPage({ searchParams }: KidsProfilePagePr
     );
   }
 
+  const context = await getCurrentUserContext();
+  const canEditSummary = context?.role === "staff" || context?.role === "admin";
+
   return (
     <AppShell roomShortName={bundle.data.room}>
-      <ProfileBoard data={bundle.data} />
+      <ProfileBoard data={bundle.data} canEditSummary={canEditSummary} />
     </AppShell>
   );
 }

@@ -11,6 +11,7 @@ export interface CreatePostInput {
   type: DbPostType;
   body: string;
   childIds: string[];
+  photoUrls?: string[];
 }
 
 export type CreatePostResult = { ok: true } | { ok: false; error: string };
@@ -80,6 +81,137 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostResu
     }
   }
 
+  const photoUrls = (input.photoUrls ?? [])
+    .filter((url) => typeof url === "string" && url.length <= 2048)
+    .filter((url) => {
+      try {
+        return new URL(url).protocol === "https:";
+      } catch {
+        return false;
+      }
+    })
+    .slice(0, 4);
+  if (photoUrls.length > 0) {
+    const { error: photoError } = await supabase
+      .from("post_photos")
+      .insert(photoUrls.map((url, index) => ({ post_id: postId, url, position: index })));
+    if (photoError) {
+      return { ok: false, error: `La publicación se creó pero no se pudieron guardar las fotos: ${photoError.message}` };
+    }
+  }
+
   revalidatePath("/");
   return { ok: true };
+}
+
+export type ToggleReactionResult =
+  | { ok: true; reacted: boolean; likes: number }
+  | { ok: false; error: string };
+
+export async function toggleReaction(postId: string): Promise<ToggleReactionResult> {
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Iniciá sesión para reaccionar" };
+
+  const { data: existing } = await supabase
+    .from("reactions")
+    .select("id")
+    .eq("post_id", postId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  let reacted: boolean;
+  if (existing) {
+    const { error } = await supabase.from("reactions").delete().eq("id", existing.id as string);
+    if (error) return { ok: false, error: error.message };
+    reacted = false;
+  } else {
+    const { error } = await supabase
+      .from("reactions")
+      .insert({ post_id: postId, user_id: user.id, type: "love" });
+    if (error) return { ok: false, error: error.message };
+    reacted = true;
+  }
+
+  const { count } = await supabase
+    .from("reactions")
+    .select("id", { count: "exact", head: true })
+    .eq("post_id", postId);
+  revalidatePath("/");
+  return { ok: true, reacted, likes: count ?? 0 };
+}
+
+export interface PostCommentView {
+  id: string;
+  authorName: string;
+  body: string;
+  createdAtLabel: string;
+}
+
+export async function getComments(postId: string): Promise<PostCommentView[]> {
+  const supabase = await createServerClient();
+  const { data } = await supabase
+    .from("comments")
+    .select("id, body, created_at, users(full_name)")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: true });
+  return ((data ?? []) as unknown as Array<{
+    id: string;
+    body: string;
+    created_at: string;
+    users: { full_name: string } | null;
+  }>).map((row) => ({
+    id: row.id,
+    authorName: row.users?.full_name ?? "Familia",
+    body: row.body,
+    createdAtLabel: new Date(row.created_at).toLocaleTimeString("es", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  }));
+}
+
+export type AddCommentResult = { ok: true; comment: PostCommentView } | { ok: false; error: string };
+
+export async function addComment(postId: string, body: string): Promise<AddCommentResult> {
+  const text = body?.trim() ?? "";
+  if (!text) return { ok: false, error: "Escribí un comentario" };
+  if (text.length > 500) return { ok: false, error: "El comentario es demasiado largo" };
+
+  const supabase = await createServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Iniciá sesión para comentar" };
+
+  const { data, error } = await supabase
+    .from("comments")
+    .insert({ post_id: postId, author_id: user.id, body: text.slice(0, 500) })
+    .select("id, body, created_at, users(full_name)")
+    .single();
+  if (error || !data) {
+    return { ok: false, error: error?.message ?? "No se pudo comentar" };
+  }
+
+  const row = data as unknown as {
+    id: string;
+    body: string;
+    created_at: string;
+    users: { full_name: string } | null;
+  };
+  revalidatePath("/");
+  return {
+    ok: true,
+    comment: {
+      id: row.id,
+      authorName: row.users?.full_name ?? "Familia",
+      body: row.body,
+      createdAtLabel: new Date(row.created_at).toLocaleTimeString("es", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    },
+  };
 }

@@ -32,7 +32,7 @@ interface DbPostRow {
     children: { full_name: string } | null;
   }> | null;
   post_photos: Array<{ url: string; position: number }> | null;
-  reactions: Array<{ count: number }> | null;
+  reactions: Array<{ user_id: string }> | null;
   comments: Array<{ count: number }> | null;
 }
 
@@ -46,7 +46,7 @@ function embedCount(rows: Array<{ count: number }> | null): number {
   return rows?.[0]?.count ?? 0;
 }
 
-function mapPostToCard(row: DbPostRow): FeedPost {
+function mapPostToCard(row: DbPostRow, currentUserId: string): FeedPost {
   const childNames = (row.post_children ?? [])
     .map((entry) => entry.children?.full_name)
     .filter((name): name is string => Boolean(name));
@@ -72,9 +72,10 @@ function mapPostToCard(row: DbPostRow): FeedPost {
       ? { kind: "childFamily", childName: firstNames.join(", ") }
       : { kind: "room" },
     body: row.title ? `${row.title}: ${row.body}` : row.body,
-    likes: embedCount(row.reactions),
+    likes: row.reactions?.length ?? 0,
+    reactedByMe: (row.reactions ?? []).some((r) => r.user_id === currentUserId),
     comments: embedCount(row.comments),
-    photo: firstPhoto ? { alt: row.title ?? "Foto adjunta" } : undefined,
+    photo: firstPhoto ? { url: firstPhoto.url, alt: row.title ?? "Foto adjunta" } : undefined,
   };
 }
 
@@ -112,12 +113,14 @@ export async function getFeedData(): Promise<FeedData | null> {
   const { data: postRows } = await supabase
     .from("posts")
     .select(
-      "id, type, title, body, published_at, post_children(child_id, children(full_name)), post_photos(url, position), reactions(count), comments(count)",
+      "id, type, title, body, published_at, post_children(child_id, children(full_name)), post_photos(url, position), reactions(user_id), comments(count)",
     )
     .order("published_at", { ascending: false })
     .limit(50);
 
-  const posts = ((postRows ?? []) as unknown as DbPostRow[]).map(mapPostToCard);
+  const posts = ((postRows ?? []) as unknown as DbPostRow[]).map((row) =>
+    mapPostToCard(row, context.userId),
+  );
 
   const isStaff = context.role === "staff" || context.role === "admin";
   let postableChildren: Child[] = [];

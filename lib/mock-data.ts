@@ -23,7 +23,8 @@ export interface FeedPost {
   body: string;
   likes: number;
   comments: number;
-  photo?: { alt: string };
+  photo?: { alt: string; url?: string };
+  reactedByMe?: boolean;
 }
 
 export interface StaffUser {

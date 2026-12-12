@@ -40,14 +40,14 @@ export function Sidebar({ roomShortName, currentUser, onOpenNewPost }: SidebarPr
         </div>
       </Link>
 
-      <button
-        type="button"
+      <Link
+        href="/?new=1"
         onClick={onOpenNewPost}
         className="mb-[18px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] p-3 text-[14.5px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(238,129,100,0.75)]"
       >
         <PlusIcon />
         Nueva publicación
-      </button>
+      </Link>
 
       <nav className="flex flex-1 flex-col gap-1">
         {navigationItems.map((item) => {

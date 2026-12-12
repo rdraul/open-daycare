@@ -114,6 +114,52 @@ export async function createInvitation(
   return { ok: true, code, emailSent: emailResult.ok };
 }
 
+export interface UpsertDailySummaryInput {
+  mealsCount: number;
+  sleepMinutes: number;
+  activitiesCount: number;
+  mood: string | null;
+  highlight: string | null;
+}
+
+export type UpsertDailySummaryResult = { ok: true } | { ok: false; error: string };
+
+function clampInt(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+// Staff upserts today's summary for a child (unique child+date in DB).
+export async function upsertDailySummary(
+  childId: string,
+  input: UpsertDailySummaryInput,
+): Promise<UpsertDailySummaryResult> {
+  const context = await getCurrentUserContext();
+  if (!context || !isStaffRole(context.role)) {
+    return { ok: false, error: "Solo el personal de la guardería puede cargar el resumen" };
+  }
+
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const supabase = await createServerClient();
+  const { error } = await supabase.from("daily_summaries").upsert(
+    {
+      child_id: childId,
+      date: todayIso,
+      meals_count: clampInt(input.mealsCount, 0, 20),
+      sleep_minutes: clampInt(input.sleepMinutes, 0, 1440),
+      activities_count: clampInt(input.activitiesCount, 0, 50),
+      mood: input.mood?.trim() ? input.mood.trim().slice(0, 200) : null,
+      highlight: input.highlight?.trim() ? input.highlight.trim().slice(0, 300) : null,
+    },
+    { onConflict: "child_id,date" },
+  );
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/kids-profile");
+  return { ok: true };
+}
+
 // Staff re-sends a pending invitation: extends validity 7 days and re-emails.
 export async function resendInvitation(invitationId: string): Promise<ResendInvitationResult> {
   const context = await getCurrentUserContext();

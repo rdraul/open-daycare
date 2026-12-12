@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { FeedComposer } from "@/components/feed/feed-composer";
 import { FeedHeader } from "@/components/feed/feed-header";
@@ -34,7 +35,9 @@ export default async function HomePage() {
           currentUser={data.currentUser}
         />
         {data.isStaff && (
-          <FeedComposer currentUser={data.currentUser} kids={data.postableChildren} />
+          <Suspense fallback={null}>
+            <FeedComposer currentUser={data.currentUser} kids={data.postableChildren} />
+          </Suspense>
         )}
 
         {data.posts.length === 0 ? (

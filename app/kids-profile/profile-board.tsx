@@ -14,10 +14,11 @@ import type { ChildProfileData } from "@/lib/mock-data";
 
 interface ProfileBoardProps {
   data: ChildProfileData;
+  canEditSummary: boolean;
 }
 
 // AppShell is rendered by the server page; this board is its client child.
-export function ProfileBoard({ data }: ProfileBoardProps) {
+export function ProfileBoard({ data, canEditSummary }: ProfileBoardProps) {
   const router = useRouter();
   const [showLinkParent, setShowLinkParent] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -58,7 +59,12 @@ export function ProfileBoard({ data }: ProfileBoardProps) {
             />
           </div>
           <div className="w-[300px] flex-none flex flex-col gap-[14px]">
-            <ResumenDiaButton summary={data.dailySummary ?? null} childName={data.child.name} />
+            <ResumenDiaButton
+              summary={data.dailySummary ?? null}
+              childName={data.child.name}
+              childId={data.child.id}
+              canEdit={canEditSummary}
+            />
             <ParentsList
               parents={data.parents}
               onLinkClick={() => setShowLinkParent(true)}

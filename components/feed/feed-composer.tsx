@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CameraIcon } from "@/components/icons";
 import { NewPostModal } from "@/components/home/NewPostModal";
 import type { NewPostSelection } from "@/components/home/NewPostModal";
 import { createPost } from "@/app/feed/actions";
 import type { DbPostType } from "@/app/feed/actions";
+import { createClient } from "@/utils/supabase/client";
 import type { Child, StaffUser } from "@/lib/mock-data";
 
 interface FeedComposerProps {
@@ -16,13 +17,42 @@ interface FeedComposerProps {
 
 export function FeedComposer({ currentUser, kids }: FeedComposerProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const searchParams = useSearchParams();
+  // Sidebar CTA links here with ?new=1: start open on first render, then
+  // clean the URL so a refresh does not reopen the modal.
+  const [open, setOpen] = useState(() => searchParams.get("new") === "1");
+
+  useEffect(() => {
+    if (searchParams.get("new") === "1") {
+      window.history.replaceState({}, "", "/");
+    }
+  }, [searchParams]);
 
   async function handlePublish(selection: NewPostSelection) {
+    const photoUrls: string[] = [];
+    if (selection.photoFiles.length > 0) {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Iniciá sesión para publicar fotos");
+      for (const file of selection.photoFiles) {
+        const path = `${user.id}/${crypto.randomUUID()}-${file.name}`;
+        const { error: uploadError } = await supabase.storage
+          .from("post-photos")
+          .upload(path, file, { contentType: file.type || undefined });
+        if (uploadError) {
+          throw new Error(`No se pudo subir la foto "${file.name}": ${uploadError.message}`);
+        }
+        photoUrls.push(supabase.storage.from("post-photos").getPublicUrl(path).data.publicUrl);
+      }
+    }
+
     const result = await createPost({
       type: selection.type as DbPostType,
       body: selection.body,
       childIds: selection.childIds,
+      photoUrls,
     });
     if (!result.ok) throw new Error(result.error);
     router.refresh();

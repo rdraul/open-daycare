@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   NEW_POST_TYPE_LABEL,
   NEW_POST_TYPE_COLORS,
@@ -12,6 +12,7 @@ export interface NewPostSelection {
   type: NewPostType;
   body: string;
   childIds: string[];
+  photoFiles: File[];
 }
 
 interface NewPostModalProps {
@@ -28,6 +29,8 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +65,7 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      await onPublish({ type, body: description.trim(), childIds: selectedIds });
+      await onPublish({ type, body: description.trim(), childIds: selectedIds, photoFiles });
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "No se pudo publicar");
       setSubmitting(false);
@@ -71,6 +74,7 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
     setSelectedIds(allIds);
     setType(null);
     setDescription("");
+    setPhotoFiles([]);
     setSubmitting(false);
     onClose();
   };
@@ -217,18 +221,42 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
             <div className="text-[12.5px] font-extrabold tracking-[0.8px] text-muted mb-[10px]">
               FOTOS
             </div>
-            <div className="flex gap-[12px]">
-              <div className="flex h-[96px] w-[96px] items-center justify-center rounded-[12px] border border-line bg-white text-muted text-[12px]">
-                Foto
-              </div>
+            <div className="flex flex-wrap gap-[12px]">
+              {photoFiles.map((file, index) => (
+                <div
+                  key={`${file.name}-${index}`}
+                  className="flex h-[96px] w-[140px] flex-col items-center justify-center rounded-[12px] border border-line bg-white px-[8px] text-center text-muted"
+                >
+                  <span className="text-[12px] font-bold text-ink line-clamp-2">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPhotoFiles((prev) => prev.filter((_, i) => i !== index))}
+                    className="mt-[6px] text-[11px] font-extrabold text-[#C5503A] hover:underline"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              ))}
               <button
                 type="button"
-                className="flex h-[96px] w-[96px] flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-[#D8CBBA] text-[#B0A290]"
-                disabled
+                onClick={() => fileInputRef.current?.click()}
+                className="flex h-[96px] w-[96px] flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-[#D8CBBA] text-[#B0A290] hover:border-[#F2A78E] hover:text-[#D9583C]"
               >
                 <span className="text-[24px] leading-none">+</span>
                 <span className="text-[12px] mt-[4px]">Agregar</span>
               </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []).slice(0, 4);
+                  setPhotoFiles(picked);
+                  e.target.value = "";
+                }}
+              />
             </div>
           </div>
         </div>
