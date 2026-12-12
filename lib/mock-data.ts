@@ -154,6 +154,15 @@ export interface Child {
   medicalNotes?: string;
 }
 
+export interface DailySummaryView {
+  dateLabel: string;
+  mealsCount: number;
+  sleepMinutes: number;
+  activitiesCount: number;
+  mood: string | null;
+  highlight: string | null;
+}
+
 export interface ChildProfileData {
   child: Child;
   birthdate: string;
@@ -162,6 +171,7 @@ export interface ChildProfileData {
   allergiesTitle: string;
   allergiesBody: string;
   parents: Parent[];
+  dailySummary?: DailySummaryView | null;
 }
 
 export interface NinosPageData {

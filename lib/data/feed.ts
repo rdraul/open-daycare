@@ -1,5 +1,7 @@
 import { createServerClient } from "@/utils/supabase/server";
-import type { FeedPost, PostType, StaffUser } from "@/lib/mock-data";
+import type { Child, FeedPost, PostType, StaffUser } from "@/lib/mock-data";
+import { mapChildToCard } from "@/lib/data/children";
+import type { DbChildRow } from "@/lib/data/children";
 import {
   getCurrentUserContext,
   initialsOf,
@@ -10,6 +12,8 @@ import type { CurrentUserContext } from "@/lib/data/current-user";
 export interface FeedData {
   context: CurrentUserContext;
   currentUser: StaffUser;
+  isStaff: boolean;
+  postableChildren: Child[];
   daycareName: string;
   roomShortName: string;
   childrenCount: number;
@@ -115,8 +119,25 @@ export async function getFeedData(): Promise<FeedData | null> {
 
   const posts = ((postRows ?? []) as unknown as DbPostRow[]).map(mapPostToCard);
 
+  const isStaff = context.role === "staff" || context.role === "admin";
+  let postableChildren: Child[] = [];
+  if (isStaff && rooms.length > 0) {
+    const { data: childRows } = await supabase
+      .from("children")
+      .select("id, room_id, full_name, birth_date, medical_notes, allergy_tags, parent_children(count)")
+      .in("room_id", rooms.map((room) => room.id))
+      .eq("status", "active")
+      .order("full_name", { ascending: true });
+    const roomNameById = new Map(rooms.map((room) => [room.id, room.name]));
+    postableChildren = ((childRows ?? []) as unknown as DbChildRow[]).map((row) =>
+      mapChildToCard(row, roomNameById.get(row.room_id ?? "") ?? ""),
+    );
+  }
+
   return {
     context,
+    isStaff,
+    postableChildren,
     currentUser: {
       name: context.fullName,
       role: ROLE_LABELS[context.role],

@@ -89,8 +89,29 @@ export async function getChildProfile(childId: string): Promise<ChildProfileBund
       status: "pendiente" as const,
     }));
 
+  const todayDate = new Date();
+  const todayIso = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
+  const { data: summaryRow } = await supabase
+    .from("daily_summaries")
+    .select("meals_count, sleep_minutes, activities_count, mood, highlight")
+    .eq("child_id", childId)
+    .eq("date", todayIso)
+    .maybeSingle();
+
   return {
     data: {
+      dailySummary: summaryRow
+        ? {
+            dateLabel: todayDate
+              .toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" })
+              .replace(/\./g, ""),
+            mealsCount: (summaryRow.meals_count as number) ?? 0,
+            sleepMinutes: (summaryRow.sleep_minutes as number) ?? 0,
+            activitiesCount: (summaryRow.activities_count as number) ?? 0,
+            mood: (summaryRow.mood as string | null) ?? null,
+            highlight: (summaryRow.highlight as string | null) ?? null,
+          }
+        : null,
       child,
       birthdate: isoToDisplay(childRow.birth_date as string | null),
       room: roomName,

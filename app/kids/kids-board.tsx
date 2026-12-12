@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,9 +16,28 @@ interface KidsBoardProps {
   sections: RoomSection[];
 }
 
+function normalizeForSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 export function KidsBoard({ rooms, sections }: KidsBoardProps) {
   const router = useRouter();
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const normalizedQuery = normalizeForSearch(searchQuery.trim());
+  const visibleSections = sections
+    .map((section) => ({
+      room: section.room,
+      children: normalizedQuery
+        ? section.children.filter((child) => normalizeForSearch(child.name).includes(normalizedQuery))
+        : section.children,
+    }))
+    .filter((section) => normalizedQuery === "" || section.children.length > 0);
+  const hasNoMatches = normalizedQuery !== "" && visibleSections.length === 0;
 
   async function handleAddChild(input: NewChildInput) {
     const result = await createChild(input);
@@ -31,15 +50,19 @@ export function KidsBoard({ rooms, sections }: KidsBoardProps) {
   return (
       <div className="mx-auto w-full max-w-[880px] px-4 pt-[34px] pb-20 sm:px-10">
         <NinosHeader onAddClick={() => setIsAddOpen(true)} />
-        <NinosSearch />
+        <NinosSearch value={searchQuery} onChange={setSearchQuery} />
 
-        {sections.length === 0 ? (
+        {hasNoMatches ? (
+          <p className="rounded-[18px] border border-line bg-surface px-[22px] py-5 text-[14.5px] text-muted">
+            Sin resultados para “{searchQuery.trim()}”.
+          </p>
+        ) : sections.length === 0 ? (
           <p className="rounded-[18px] border border-line bg-surface px-[22px] py-5 text-[14.5px] text-muted">
             Todavía no hay salas en esta guardería.
           </p>
         ) : (
           <div className="flex flex-col gap-8">
-            {sections.map((section) => (
+            {visibleSections.map((section) => (
               <section key={section.room.id}>
                 <RoomDivider
                   roomLabel={`SALA ${section.room.name.toUpperCase()}`}

@@ -58,7 +58,7 @@ export function ProfileBoard({ data }: ProfileBoardProps) {
             />
           </div>
           <div className="w-[300px] flex-none flex flex-col gap-[14px]">
-            <ResumenDiaButton />
+            <ResumenDiaButton summary={data.dailySummary ?? null} childName={data.child.name} />
             <ParentsList
               parents={data.parents}
               onLinkClick={() => setShowLinkParent(true)}

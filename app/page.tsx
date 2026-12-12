@@ -33,7 +33,9 @@ export default async function HomePage() {
           dateLabel={data.dateLabel}
           currentUser={data.currentUser}
         />
-        <FeedComposer currentUser={data.currentUser} />
+        {data.isStaff && (
+          <FeedComposer currentUser={data.currentUser} kids={data.postableChildren} />
+        )}
 
         {data.posts.length === 0 ? (
           <p className="rounded-[20px] border border-line bg-surface px-[22px] py-5 text-[14.5px] text-muted">

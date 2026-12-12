@@ -8,11 +8,17 @@ import {
   type NewPostType,
 } from "@/lib/mock-data";
 
+export interface NewPostSelection {
+  type: NewPostType;
+  body: string;
+  childIds: string[];
+}
+
 interface NewPostModalProps {
   open: boolean;
   kids: Child[];
   onClose: () => void;
-  onPublish: () => void;
+  onPublish: (selection: NewPostSelection) => Promise<void>;
 }
 
 export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalProps) {
@@ -20,6 +26,8 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
   const [selectedIds, setSelectedIds] = useState<string[]>(allIds);
   const [type, setType] = useState<NewPostType | null>(null);
   const [description, setDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -42,12 +50,29 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
     setSelectedIds((prev) => (prev.length === kids.length ? [] : allIds));
   };
 
-  const handlePublish = () => {
-    if (selectedIds.length === 0 || !type || !description.trim()) return;
-    onPublish();
+  const handlePublish = async () => {
+    if (!type || !description.trim()) {
+      setErrorMsg("Elegí un tipo y escribí una descripción");
+      return;
+    }
+    if (type !== "announcement" && selectedIds.length === 0) {
+      setErrorMsg("Elegí al menos un niño (o cambiá el tipo a Anuncio)");
+      return;
+    }
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      await onPublish({ type, body: description.trim(), childIds: selectedIds });
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "No se pudo publicar");
+      setSubmitting(false);
+      return;
+    }
     setSelectedIds(allIds);
     setType(null);
     setDescription("");
+    setSubmitting(false);
+    onClose();
   };
 
   if (!open) return null;
@@ -81,14 +106,18 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
           </h2>
           <button
             type="button"
-            onClick={handlePublish}
-            className="text-[14px] font-extrabold text-[#D9583C] hover:text-[#c04a30]"
+            onClick={() => void handlePublish()}
+            disabled={submitting}
+            className="text-[14px] font-extrabold text-[#D9583C] hover:text-[#c04a30] disabled:opacity-50"
           >
-            Publicar
+            {submitting ? "Publicando…" : "Publicar"}
           </button>
         </div>
 
         <div className="space-y-[20px]">
+          {errorMsg && (
+            <p className="text-[12.5px] font-extrabold text-red-600">{errorMsg}</p>
+          )}
           {/* PARA */}
           <div>
             <div className="text-[12.5px] font-extrabold tracking-[0.8px] text-muted mb-[10px]">
@@ -144,7 +173,9 @@ export function NewPostModal({ open, kids, onClose, onPublish }: NewPostModalPro
               TIPO
             </div>
             <div className="flex flex-wrap gap-[8px]">
-              {(Object.keys(NEW_POST_TYPE_LABEL) as NewPostType[]).map((pt) => {
+              {(Object.keys(NEW_POST_TYPE_LABEL) as NewPostType[])
+                .filter((pt) => pt !== "mood")
+                .map((pt) => {
                 const isSelected = type === pt;
                 const colors = NEW_POST_TYPE_COLORS[pt];
                 return (
