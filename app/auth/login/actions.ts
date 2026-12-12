@@ -1,11 +1,12 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 
-export async function signIn(prevState: any, formData: FormData) {
-  const supabase = await createClient()
+export async function signIn(_prevState: unknown, formData: FormData) {
+  const supabase = createClient(await cookies())
 
   const data = {
     email: formData.get('email') as string,

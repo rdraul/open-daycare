@@ -63,7 +63,7 @@ Hemos configurado la integración de Supabase con Next.js usando los siguientes 
    - Refresca sesiones de usuario automáticamente
    - Maneja la actualización de cookies en cada petición
 
-4. **Variables de entorno** (`.env.local`):
+4. **Variables de entorno** (`.env`, archivo original del proyecto):
    - `NEXT_PUBLIC_SUPABASE_URL`: URL del proyecto Supabase
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Clave pública publishable
 
@@ -71,7 +71,7 @@ Hemos configurado la integración de Supabase con Next.js usando los siguientes 
 
 - Los helpers de Supabase se ubican en `utils/supabase/`
 - Los componentes que necesiten autenticación deben usar el cliente del servidor
-- Las variables de entorno sensibles van en `.env.local` y nunca en el código fuente
+- Las variables de entorno sensibles van en `.env` (archivo original del proyecto, ignorado por git) y nunca en el código fuente; no usar `.env.local`
 - Las consultas a la base de datos siguen el patrón: `supabase.from('tabla').select()`
 
 ## Spec Driven Development

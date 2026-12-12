@@ -1,22 +1,26 @@
+"use client";
+
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createServerClient } from "@/utils/supabase/server";
-import { signIn } from "@/auth/login/actions";
+import { useState, type FormEvent } from "react";
+import { signIn } from "@/app/auth/login/actions";
 
 export default function LoginPage() {
-  const handleSubmit = async (e: React.SubmitEvent) => {
-    e.preventDefault();
-    const result = await signIn(null, {
-      // @ts-expect-type-error
-      target: e.target as HTMLFormElement,
-    });
-    
-    if (result.error) {
-      alert(result.error);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+    const result = await signIn(null, formData);
+
+    if (result?.error) {
+      setError(result.error);
+      setLoading(false);
     }
-    // signIn already redirects on success, pero agregamos un fallback
-    revalidatePath('/', 'layout');
-    redirect('/');
+    // On success the server action redirects.
   };
 
   return (
@@ -84,6 +88,8 @@ export default function LoginPage() {
               type="email"
               className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[18px] font-sans"
               id="email"
+              name="email"
+              required
             />
             <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[8px]">
               CONTRASEÑA
@@ -93,6 +99,8 @@ export default function LoginPage() {
               placeholder="••••••••"
               className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[10px] font-sans"
               id="password"
+              name="password"
+              required
             />
             <div className="text-right mb-[20px]">
               <span className="text-[#C5503A] text-[13.5px] font-bold cursor-pointer">
@@ -100,16 +108,26 @@ export default function LoginPage() {
               </span>
             </div>
 
+            {error && (
+              <p
+                role="alert"
+                className="mb-[14px] rounded-[12px] bg-red-50 px-[14px] py-[10px] text-[13px] font-bold text-red-700"
+              >
+                {error}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="block text-center w-full py-[15px] rounded-[15px] bg-gradient-to-b from-[#F4977E] to-[#EE8164] text-white font-black text-[16px] shadow-[0_10px_22px_-8px_rgba(238,129,100,0.7)]"
+              disabled={loading}
+              className="block text-center w-full py-[15px] rounded-[15px] bg-gradient-to-b from-[#F4977E] to-[#EE8164] text-white font-black text-[16px] shadow-[0_10px_22px_-8px_rgba(238,129,100,0.7)] disabled:opacity-60"
             >
-              Iniciar sesión
+              {loading ? "Iniciando sesión..." : "Iniciar sesión"}
             </button>
           </form>
 
           <p className="text-center mt-[24px] text-[#94887B] text-[14.5px]">
-            ¿Te invitó la guardería?
+            ¿Te invitó la guardería?{" "}
             <Link href="/auth/activate-account" className="text-[#C5503A] font-black">
               Activá tu cuenta
             </Link>

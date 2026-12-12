@@ -52,7 +52,7 @@ La tabla `parent_children` en la base de datos (SPEC de migración futura) tendr
    - Modal que se abre desde `ParentsList` en `/kids-profile`
 
 2. **Integrar Resend.com cliente**:
-   - Configurar clave API `RESEND_API_KEY` en `.env.local`
+   - Configurar clave API `RESEND_API_KEY` en `.env`
    - Función `sendInvitationEmail(to: email, code: invitationCode, kidName: string)`
    - Endpoint `/api/send-invitation` que usa `@supabase/ssr` para obtener el día caree ID
 
