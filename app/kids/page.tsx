@@ -1,40 +1,29 @@
-"use client";
-
-import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
-import { NinosGrid } from "@/components/ninos/ninos-grid";
-import { NinosHeader } from "@/components/ninos/ninos-header";
-import { NinosSearch } from "@/components/ninos/ninos-search";
-import { RoomDivider } from "@/components/ninos/room-divider";
-import { AddChildModal } from "@/components/ninos/add-child-modal";
-import { ninosPageData } from "@/lib/mock-data";
-import type { Child } from "@/lib/mock-data";
+import { KidsBoard } from "@/app/kids/kids-board";
+import { getKidsBoardData } from "@/lib/data/children";
 
-export default function NinosPage() {
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [children, setChildren] = useState<Child[]>(ninosPageData.children);
+// Session- and clock-dependent: render blocking at request time (Next 16).
+export const instant = false;
 
-  const handleAddChild = (newChild: Child) => {
-    setChildren((prev) => [...prev, newChild]);
-    setIsAddOpen(false);
-  };
+// Real data: rooms + active children of the signed-in user's daycare (RLS).
+export default async function NinosPage() {
+  const data = await getKidsBoardData();
+
+  if (!data) {
+    return (
+      <AppShell roomShortName="Soles">
+        <div className="mx-auto w-full max-w-[880px] px-4 pt-[34px] pb-20 sm:px-10">
+          <p className="text-[14.5px] text-muted">
+            Iniciá sesión con una cuenta vinculada a una guardería para ver los niños.
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
-    <AppShell roomShortName={ninosPageData.roomLabel}>
-      <div className="mx-auto w-full max-w-[880px] px-4 pt-[34px] pb-20 sm:px-10">
-        <NinosHeader onAddClick={() => setIsAddOpen(true)} />
-        <NinosSearch />
-        <RoomDivider
-          roomLabel={ninosPageData.roomLabel}
-          childrenCount={ninosPageData.childrenCount}
-        />
-        <NinosGrid kids={children} />
-        <AddChildModal
-          open={isAddOpen}
-          onClose={() => setIsAddOpen(false)}
-          onAdd={handleAddChild}
-        />
-      </div>
+    <AppShell roomShortName={data.rooms[0]?.name ?? "Soles"}>
+      <KidsBoard rooms={data.rooms} sections={data.sections} />
     </AppShell>
   );
 }

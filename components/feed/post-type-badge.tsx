@@ -5,6 +5,24 @@ interface PostTypeBadgeProps {
 }
 
 const badgeStyles = {
+  meal: {
+    label: "COMIDA",
+    badge: "bg-[#F6E7C8]",
+    dot: "bg-[#9A7B1E]",
+    text: "text-[#9A7B1E]",
+  },
+  nap: {
+    label: "SIESTA",
+    badge: "bg-[#E7DCF6]",
+    dot: "bg-[#7B5FC0]",
+    text: "text-[#7B5FC0]",
+  },
+  photo: {
+    label: "FOTO",
+    badge: "bg-[#FBD8CC]",
+    dot: "bg-[#D9684A]",
+    text: "text-[#D9684A]",
+  },
   achievement: {
     label: "LOGRO",
     badge: "bg-[#CFEBD8]",

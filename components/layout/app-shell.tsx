@@ -25,6 +25,7 @@ export async function AppShell({
     ? {
         name:
           session.user.user_metadata?.name ||
+          session.user.user_metadata?.full_name ||
           session.user.email?.split("@")[0] ||
           "Usuario",
         role: session.user.role || "Maestra",

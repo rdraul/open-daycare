@@ -1,23 +1,21 @@
 "use client";
 
 import { useState, useEffect, FormEvent } from "react";
-import type { Child } from "@/lib/mock-data";
-import {
-  generateKidId,
-  calculateAgeFromDMY,
-  formatBirthDateDisplay,
-  parseAllergyText,
-  getAllergyBadge,
-  randomAvatarColor,
-} from "@/lib/mock-data";
+import { calculateAgeFromDMY, parseAllergyText } from "@/lib/mock-data";
+import type { NewChildInput } from "@/lib/child-input";
+import type { DbRoom } from "@/lib/data/children";
 
 interface AddChildModalProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (child: Child) => void;
+  rooms: DbRoom[];
+  onAdd: (input: NewChildInput) => Promise<void>;
 }
 
-const ROOMS = ["Soles", "Estrellas", "Arcoíris"];
+function dmyToIso(dmy: string): string {
+  const [dd, mm, yyyy] = dmy.split("/").map((part) => part.trim());
+  return `${yyyy}-${(mm ?? "").padStart(2, "0")}-${(dd ?? "").padStart(2, "0")}`;
+}
 
 function maskDate(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 8);
@@ -47,14 +45,20 @@ function validateDMY(dmy: string): string | null {
   return null;
 }
 
-export function AddChildModal({ open, onClose, onAdd }: AddChildModalProps) {
+export function AddChildModal({ open, onClose, rooms, onAdd }: AddChildModalProps) {
   const [name, setName] = useState("");
   const [birthdate, setBirthdate] = useState("");
-  const [room, setRoom] = useState(ROOMS[0]);
+  const [room, setRoom] = useState("");
   const [allergiesText, setAllergiesText] = useState("");
   const [medicalNotes, setMedicalNotes] = useState("");
   const [errors, setErrors] = useState<{ name?: string; birthdate?: string; room?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Falls back to the first room when nothing valid is selected yet.
+  const selectedRoomId = rooms.some((available) => available.id === room)
+    ? room
+    : (rooms[0]?.id ?? "");
 
   useEffect(() => {
     if (!open) return;
@@ -63,51 +67,41 @@ export function AddChildModal({ open, onClose, onAdd }: AddChildModalProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, rooms]);
 
   const handleBirthdateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setBirthdate(maskDate(e.target.value));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const newErrors: { name?: string; birthdate?: string; room?: string } = {};
     if (!name.trim()) newErrors.name = "El nombre completo es obligatorio";
     const bdErr = validateDMY(birthdate);
     if (bdErr) newErrors.birthdate = bdErr;
-    if (!room) newErrors.room = "La sala es obligatoria";
+    if (!selectedRoomId) newErrors.room = "La sala es obligatoria";
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
     setSubmitting(true);
-    const age = calculateAgeFromDMY(birthdate);
-    const initials = name.trim().charAt(0).toUpperCase();
-    const colors = randomAvatarColor();
-    const allergyTypes = parseAllergyText(allergiesText);
-    const badge = getAllergyBadge(allergyTypes);
-
-    const id = generateKidId(name.trim()) || `child-${Date.now()}`;
-    const newChild: Child = {
-      id,
-      name: name.trim(),
-      initials,
-      age,
-      parentsLinked: null,
-      avatarBg: colors.bg,
-      avatarText: colors.text,
-      badgeLabel: badge?.label,
-      badgeBg: badge?.bg,
-      badgeText: badge?.text,
-      room,
-      birthdate: formatBirthDateDisplay(birthdate),
-      medicalNotes: medicalNotes.trim() || undefined,
-    };
-
-    onAdd(newChild);
+    setSubmitError(null);
+    try {
+      await onAdd({
+        fullName: name.trim(),
+        birthDate: dmyToIso(birthdate),
+        roomId: selectedRoomId,
+        allergyTags: parseAllergyText(allergiesText),
+        medicalNotes: medicalNotes.trim() || null,
+      });
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "No se pudo guardar el niño");
+      setSubmitting(false);
+      return;
+    }
     // reset
     setName("");
     setBirthdate("");
-    setRoom(ROOMS[0]);
+    setRoom("");
     setAllergiesText("");
     setMedicalNotes("");
     setErrors({});
@@ -194,12 +188,15 @@ export function AddChildModal({ open, onClose, onAdd }: AddChildModalProps) {
               </label>
               <select
                 id="child-room"
-                value={room}
+                value={selectedRoomId}
                 onChange={(e) => setRoom(e.target.value)}
                 className="w-full rounded-[12px] border border-line bg-white px-[16px] py-[12px] text-[14px] text-ink focus:border-[#F2A78E] focus:ring-1 focus:ring-[#F2A78E] outline-none"
               >
-                {ROOMS.map((r) => (
-                  <option key={r} value={r}>{r}</option>
+                {rooms.length === 0 && (
+                  <option value="" disabled>Sin salas disponibles</option>
+                )}
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
               </select>
               {errors.room && <p className="mt-[6px] text-[12.5px] font-extrabold text-red-600">{errors.room}</p>}
@@ -234,6 +231,10 @@ export function AddChildModal({ open, onClose, onAdd }: AddChildModalProps) {
                 maxLength={300}
               />
             </div>
+
+            {submitError && (
+              <p className="text-[12.5px] font-extrabold text-red-600">{submitError}</p>
+            )}
           </div>
         </form>
       </div>

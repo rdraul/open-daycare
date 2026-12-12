@@ -1,4 +1,10 @@
-export type PostType = "achievement" | "activity" | "announcement";
+export type PostType =
+  | "meal"
+  | "nap"
+  | "activity"
+  | "achievement"
+  | "photo"
+  | "announcement";
 
 export type PostAuthor =
   | { kind: "child"; name: string; initials: string }
