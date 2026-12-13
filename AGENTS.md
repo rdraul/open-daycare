@@ -81,6 +81,16 @@ Hemos configurado la integración de Supabase con Next.js usando los siguientes 
 - /spec-verify Usaremos este comando para verificar, corregir y marcar los criterios de aceptación.
 - Cualquier spec o archivo relacionado con base de datos debe crearse en `specs/database/`.
 
+## Agentes
+
+Agentes locales en `.opencode/agents/` (todos `mode: all`: invocables directamente o por delegación automática desde otros flujos):
+
+- **spec-verifier** (`.opencode/agents/spec-verifier.md`): verifica los criterios de aceptación de un spec con evidencia real (lint/build/runtime/visual), corrige el código que falla de forma mínima y actualiza el checklist del spec. Es el agente detrás de `/spec-verify`.
+- **react-best-practices** (`.opencode/agents/react-best-practices.md`): aplica las mejores prácticas actuales de React a los archivos indicados, verificadas con Context7 (y la guía local de Next.js cuando aplica). Corrige solo cambios seguros; el resto queda como propuestas en su reporte.
+- **db-migrator** (`.opencode/agents/db-migrator.md`): garantiza que existan las migraciones de base de datos (cruza código + schema doc de `../07-DB-Schema` + estado remoto) y las aplica en local y en remoto, siempre con OK explícito del usuario antes de tocar remoto. Se delega automáticamente desde flujos como `/spec-impl` cuando hay cambios de schema (tablas, columnas, enums, índices, RLS, funciones SQL, buckets).
+- **db-security-auditor** (`.opencode/agents/db-security-auditor.md`): audita la seguridad de la base de datos Supabase/Postgres para prevenir fugas de datos entre padres, niños y daycares (RLS mal configurado, BOLA/IDOR, `SECURITY DEFINER` inseguros, Storage público, escalada por `user_metadata`, `service_role` expuesto): análisis estático + `supabase db advisors` + pruebas negativas en runtime local con usuarios sintéticos. Solo audita y deriva la corrección a `db-migrator`; nunca aplica SQL ni toca remoto. Se delega automáticamente tras toda migración con RLS/policies/vistas/funciones/Storage (desde `db-migrator`) y desde `/spec-impl` y `/spec-verify` cuando el cambio toca acceso a datos de niños/padres.
+- **accessibility-checker** (`.opencode/agents/accessibility-checker.md`): audita componentes React/Next.js indicados contra WCAG 2.2 nivel AA (análisis estático + runtime con Playwright cuando el componente es alcanzable). Corrige solo cambios seguros de accesibilidad; el resto se reporta mapeado a criterios WCAG con evidencia.
+
 ## Reglas de codigo
 
 - Usar codigo limpio, nombres, funciones, variables, ect. en ingles.

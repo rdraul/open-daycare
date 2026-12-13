@@ -3,7 +3,7 @@ name: spec-impl
 description: Implements an approved spec. Validates that the state means "Approved" (in any language), creates a git branch named after the spec, switches to it, and starts the implementation step by step with pauses to review diffs.
 disable-model-invocation: true
 argument-hint: <NN-spec-name>
-allowed-tools: Read, Glob, Grep, Edit, Write, AskUserQuestion, Bash(git status:*), Bash(git branch:*), Bash(git checkout:*), Bash(git log:*), Bash(git diff:*), Bash(git stash:*), Bash(git add:*), Bash(git commit:*), Bash(git show:*), Bash(cat:*), Bash(ls:*)
+allowed-tools: Read, Glob, Grep, Edit, Write, AskUserQuestion, Task, Bash(git status:*), Bash(git branch:*), Bash(git checkout:*), Bash(git log:*), Bash(git diff:*), Bash(git stash:*), Bash(git add:*), Bash(git commit:*), Bash(git show:*), Bash(cat:*), Bash(ls:*)
 ---
 
 # /spec-impl — Implementer of approved specs
@@ -158,6 +158,15 @@ Once you have confirmed the state means `Approved`:
 
 Match section headings by meaning, not by exact wording — the spec may be authored in any language.
 
+5. **Detect database changes now.** While reading the scope and plan, check whether this spec requires schema changes: new or modified tables, columns, enums, indexes, constraints, RLS policies, SQL/RPC functions, triggers, storage buckets, or code that will query schema objects that do not exist yet in `supabase/migrations/`. If it does, tell the user:
+
+   ```
+   ⚠️ This spec has database changes: during Phase 4, the steps that depend on
+   them will delegate migration creation to the `db-migrator` subagent.
+   ```
+
+   Do **not** create any migration in Phase 3 — that happens inside the Phase 4 step that needs it, so the `.sql` file lands in that step's diff (and commit, if `AutoCommitSteps` is `true`).
+
 ---
 
 ### Phase 4 — Implement step by step
@@ -186,6 +195,15 @@ Once confirmed, follow these rules during the entire implementation:
   - If the commit fails (e.g. a pre-commit hook rejects it), stop and show the error. Never bypass hooks with `--no-verify`.
   - Never push.
 
+**Database (schema) changes — delegate to the `db-migrator` subagent:** if the current step requires schema changes, or the code you are about to write references tables/columns/RPC/functions/storage buckets that are not yet covered by a migration in `supabase/migrations/`:
+
+- **Stop before writing the dependent code.** Delegate via `Task` to the subagent `db-migrator` in `crear` mode, passing: the spec fragment and step number that motivated it, the exact schema changes required, and whether local validation is expected. Wait for its structured report (`estado`, migration files, SQL summary, evidence).
+- **Never write migration SQL yourself**, and never edit an already-applied migration. The `.sql` file(s) `db-migrator` creates are part of *this* step: include them in the step summary/diff shown to the user, stage them in the step commit if `AutoCommitSteps` is `true`, and do not advance to the next step until the report is `aplicada-local` (created and validated locally).
+- If the report is `bloqueada` (CLI not linked, local stack unavailable, missing information): stop this step and follow the ambiguity rules below. Do not work around it by writing SQL inline or assuming the schema exists.
+- If the report is `pendiente-confirmación`: show its confirmation payload (pending migrations, full SQL, impact) to the user **during this step's review pause**. Only re-delegate to `db-migrator` in `aplicar-pendientes` mode after the user explicitly approves applying to the remote project — include that approval in the delegation. Never apply anything to the remote database on your own initiative.
+- **Security audit (after `db-migrator` reports `aplicada-local`):** if the migration touches exposed tables, RLS policies, views, SQL/RPC functions, triggers or storage buckets, delegate to the `db-security-auditor` subagent in `auditar-cambio` mode (passing the spec fragment, migrated files and step diff) before advancing to the next step. If it reports `crítica`/`alta` findings (data leaks between parents/children/daycares, privilege escalation): stop the step, surface the findings and the auditor's payload for `db-migrator`, and resolve them as a corrective migration + re-audit (`re-auditar`) in the same step's review cycle — do not advance with critical findings open. `db-migrator` already delegates this audit in its Fase 4 bis; this rule is the backstop when the migration came from another path.
+- If the step involves no database changes, do not delegate. (The final audit below catches anything missed.)
+
 **One rule above all:** implement what the spec says. If something in the spec looks suboptimal to you, mention it as an observation but implement what was agreed. Changes to the spec go into the spec, not into the code by surprise.
 
 **Work rhythm:**
@@ -210,6 +228,8 @@ Once confirmed, follow these rules during the entire implementation:
 - Suggest noting it down for the next spec.
 - Do not implement it on this branch.
 
+**Final database audit (before declaring completion):** if this implementation touched Supabase or schema at any point, delegate to the `db-migrator` subagent in `auditar` mode before the completion message below, passing the files changed in this spec, and to `db-security-auditor` in `auditar-cambio` mode if any of those changes involved RLS policies, views, SQL/RPC functions, triggers, storage buckets or queries over children/parents data. Critical security findings block declaring the spec complete. Everything the code references must exist in migrations. If the audit reports gaps, resolve them as another step (with its review pause, and its commit if `AutoCommitSteps` is `true`) or, if the gap needs a user decision, stop and ask. If it reports `pendiente-confirmación`, surface that payload now — do not declare the spec complete with unapplied remote migrations unexplained.
+
 **When finishing the last step:**
 
 ```
@@ -232,6 +252,9 @@ in your repo's language) and make the final commit before merging this branch.
   Phase 3  →  git checkout -b spec-01-mvp-arkanoid → git checkout spec-01-mvp-arkanoid
               Shows objective, scope, plan and criteria
   Phase 4  →  Implements step by step with pauses
+              Delegates DB/schema changes to the `db-migrator` subagent
+              (created + validated locally within the dependent step,
+              remote only after explicit user approval at the pause)
               Ends by reminding to verify the acceptance criteria
 
 /spec-impl 02-powerups  (state: Draft / Borrador)

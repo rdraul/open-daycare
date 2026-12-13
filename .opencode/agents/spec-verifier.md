@@ -1,6 +1,6 @@
 ---
 description: Verifica los criterios de aceptación de un spec con evidencia real, corrige el código que falla y actualiza el checklist del spec
-mode: all
+mode: subagent
 model: opencode/nemotron-3.5-super-vl-free
 color: "#3E9B6C"
 steps: 120
@@ -179,6 +179,10 @@ Si la guía local y Context7 se contradicen, priorizá la guía local y dejalo
 explícito en el reporte. Citá en el reporte qué consultaste y qué recomendación
 aplicaste.
 
+### 3.5 Auditoría de seguridad de base de datos
+
+Si el spec implementa o toca tablas expuestas, policies RLS, vistas, funciones SQL/RPC, triggers, buckets de Storage o consultas a datos de niños/padres (en migraciones o en código), delegá a `db-security-auditor` en modo `auditar-cambio` con los archivos del spec. Incorporá el resultado a la Fase 5: un hallazgo `crítico` (fuga entre padres/niños/daycares o escalada de privilegio) significa criterio **no cumplido** aunque el resto pase — no marques checkboxs como verdes en ese caso, y dejá en el reporte el payload para `db-migrator`. El auditor no corrige SQL: la corrección va vía `db-migrator` y después se re-audita (`re-auditar`). Si el spec no toca datos, salteá este paso y decilo.
+
 ## Fase 4 — Corrección
 
 Corregí el código solo para los criterios que fallaron, con el cambio mínimo y
@@ -216,6 +220,7 @@ Entregá:
 - No modifiques `node_modules/`, `.git/` ni `.next/`.
 - No instales dependencias ni cambies `package.json` sin pedir permiso.
 - No borres ni reescribas criterios de aceptación para que pasen.
+- Nunca corrijas vos mismo policies/funciones SQL ante un hallazgo de `db-security-auditor`: la corrección es una migración nueva vía `db-migrator`, y recién después se re-audita.
 - Si el servidor no arranca o el build falla, ese es un fallo del criterio
   correspondiente: reportalo, no lo ocultes.
 - Si no podés verificar algo, decilo explícitamente en lugar de asumirlo.
