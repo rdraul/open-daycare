@@ -80,23 +80,29 @@ export default function LoginPage() {
           </p>
 
           <form onSubmit={handleSubmit}>
-            <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[9px]">
+            <label htmlFor="email" className="block text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[9px]">
               EMAIL
-            </div>
+            </label>
             <input
               defaultValue="caro@opendaycare.com"
               type="email"
+              autoComplete="email"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "login-error" : undefined}
               className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[18px] font-sans"
               id="email"
               name="email"
               required
             />
-            <div className="text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[8px]">
+            <label htmlFor="password" className="block text-[12px] font-bold tracking-[0.7px] text-[#94887B] mb-[8px]">
               CONTRASEÑA
-            </div>
+            </label>
             <input
               type="password"
               placeholder="••••••••"
+              autoComplete="current-password"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "login-error" : undefined}
               className="w-full px-[16px] py-[14px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] mb-[10px] font-sans"
               id="password"
               name="password"
@@ -110,6 +116,7 @@ export default function LoginPage() {
 
             {error && (
               <p
+                id="login-error"
                 role="alert"
                 className="mb-[14px] rounded-[12px] bg-red-50 px-[14px] py-[10px] text-[13px] font-bold text-red-700"
               >
