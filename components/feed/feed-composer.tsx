@@ -29,7 +29,7 @@ export function FeedComposer({ currentUser, kids }: FeedComposerProps) {
   }, [searchParams]);
 
   async function handlePublish(selection: NewPostSelection) {
-    const photoUrls: string[] = [];
+    const photoPaths: string[] = [];
     if (selection.photoFiles.length > 0) {
       const supabase = createClient();
       const {
@@ -44,7 +44,9 @@ export function FeedComposer({ currentUser, kids }: FeedComposerProps) {
         if (uploadError) {
           throw new Error(`No se pudo subir la foto "${file.name}": ${uploadError.message}`);
         }
-        photoUrls.push(supabase.storage.from("post-photos").getPublicUrl(path).data.publicUrl);
+        // Store the storage path, not a public URL: the bucket is private
+        // and the feed renders short-lived signed URLs from this path.
+        photoPaths.push(path);
       }
     }
 
@@ -52,7 +54,7 @@ export function FeedComposer({ currentUser, kids }: FeedComposerProps) {
       type: selection.type as DbPostType,
       body: selection.body,
       childIds: selection.childIds,
-      photoUrls,
+      photoPaths,
     });
     if (!result.ok) throw new Error(result.error);
     router.refresh();

@@ -11,7 +11,9 @@ export interface CreatePostInput {
   type: DbPostType;
   body: string;
   childIds: string[];
-  photoUrls?: string[];
+  // Storage object paths in the private 'post-photos' bucket, each under the
+  // publisher's "<auth-uid>/" folder. Never public URLs.
+  photoPaths?: string[];
 }
 
 export type CreatePostResult = { ok: true } | { ok: false; error: string };
@@ -81,20 +83,18 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostResu
     }
   }
 
-  const photoUrls = (input.photoUrls ?? [])
-    .filter((url) => typeof url === "string" && url.length <= 2048)
-    .filter((url) => {
-      try {
-        return new URL(url).protocol === "https:";
-      } catch {
-        return false;
-      }
-    })
+  // Only accept storage paths inside the publisher's own bucket folder.
+  // Anything URL-shaped (http/https) or escaping the folder is rejected, so a
+  // client cannot register arbitrary external URLs or another user's object.
+  const photoPaths = (input.photoPaths ?? [])
+    .filter((path) => typeof path === "string" && path.length <= 2048)
+    .filter((path) => path.startsWith(`${context.userId}/`))
+    .filter((path) => !path.split("/").includes("..") && !path.startsWith("/"))
     .slice(0, 4);
-  if (photoUrls.length > 0) {
+  if (photoPaths.length > 0) {
     const { error: photoError } = await supabase
       .from("post_photos")
-      .insert(photoUrls.map((url, index) => ({ post_id: postId, url, position: index })));
+      .insert(photoPaths.map((path, index) => ({ post_id: postId, url: path, position: index })));
     if (photoError) {
       return { ok: false, error: `La publicación se creó pero no se pudieron guardar las fotos: ${photoError.message}` };
     }

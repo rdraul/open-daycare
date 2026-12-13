@@ -122,6 +122,29 @@ export async function getFeedData(): Promise<FeedData | null> {
     mapPostToCard(row, context.userId),
   );
 
+  // 'post-photos' is a private bucket: post_photos.url stores the storage
+  // path and rendering needs a short-lived signed URL (the RLS SELECT policy
+  // on storage.objects gates who can sign). Legacy rows still holding a full
+  // http(s) URL are passed through until the conversion migration runs.
+  const isStoragePath = (url: string | undefined): url is string =>
+    typeof url === "string" && url.length > 0 && !/^https?:\/\//i.test(url);
+  const photoPaths = [...new Set(posts.map((post) => post.photo?.url).filter(isStoragePath))];
+  if (photoPaths.length > 0) {
+    const { data: signed } = await supabase.storage
+      .from("post-photos")
+      .createSignedUrls(photoPaths, 60 * 60);
+    const signedByPath = new Map(
+      (signed ?? []).filter((entry) => entry.signedUrl).map((entry) => [entry.path, entry.signedUrl]),
+    );
+    for (const post of posts) {
+      const photo = post.photo;
+      if (photo && isStoragePath(photo.url)) {
+        const signedUrl = signedByPath.get(photo.url);
+        post.photo = signedUrl ? { ...photo, url: signedUrl } : undefined;
+      }
+    }
+  }
+
   const isStaff = context.role === "staff" || context.role === "admin";
   let postableChildren: Child[] = [];
   if (isStaff && rooms.length > 0) {
