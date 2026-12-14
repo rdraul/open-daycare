@@ -18,20 +18,22 @@ export function ParentsList({ parents, onLinkClick, onResendInvitation }: Parent
         {parents.map((parent) => (
           <ParentItem key={parent.id} parent={parent} onResendInvitation={onResendInvitation} />
         ))}
-        <button
-          type="button"
-          onClick={onLinkClick}
-          className="flex items-center gap-[12px] pt-0 pb-0 text-left w-full"
-        >
-          <span
-            className="flex h-[40px] w-[40px] flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]"
+        {onLinkClick && (
+          <button
+            type="button"
+            onClick={onLinkClick}
+            className="flex items-center gap-[12px] pt-0 pb-0 text-left w-full"
           >
-            <PlusIcon />
-          </span>
-          <span className="text-[14.5px] font-extrabold text-[#C5503A]">
-            Vincular otro padre
-          </span>
-        </button>
+            <span
+              className="flex h-[40px] w-[40px] flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]"
+            >
+              <PlusIcon />
+            </span>
+            <span className="text-[14.5px] font-extrabold text-[#C5503A]">
+              Vincular otro padre
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

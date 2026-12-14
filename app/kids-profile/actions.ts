@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/utils/supabase/server";
-import { getCurrentUserContext } from "@/lib/data/current-user";
+import { getCurrentUserContext, isStaffRole } from "@/lib/data/current-user";
 import { sendInvitationEmail } from "@/lib/resend";
 import { isValidEmail } from "@/lib/mock-data";
 import type { NewInvitationInput, RelationshipType } from "@/lib/invitation-input";
@@ -38,10 +38,6 @@ async function buildAcceptUrl(code: string): Promise<string> {
   const host = requestHeaders.get("host") ?? "localhost:3000";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
   return `${protocol}://${host}/auth/activate-account?code=${code}`;
-}
-
-function isStaffRole(role: string | undefined): boolean {
-  return role === "staff" || role === "admin";
 }
 
 // Staff invites a parent: persists the invitation and emails the code.

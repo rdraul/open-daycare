@@ -1,12 +1,28 @@
 import { connection } from "next/server";
 import { createServerClient } from "@/utils/supabase/server";
 
+export type UserRole = "staff" | "parent" | "admin";
+
 export interface CurrentUserContext {
   userId: string;
   fullName: string;
-  role: "staff" | "parent" | "admin";
+  role: UserRole;
   daycareId: string;
   daycareName: string;
+}
+
+export function isStaffRole(role: UserRole | null | undefined): boolean {
+  return role === "staff" || role === "admin";
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  staff: "Maestra",
+  admin: "Admin",
+  parent: "Familia",
+};
+
+export function roleLabelFor(role: UserRole): string {
+  return ROLE_LABELS[role];
 }
 
 // Resolves the signed-in user's app profile + daycare (public.users row).
@@ -26,7 +42,7 @@ export async function getCurrentUserContext(): Promise<CurrentUserContext | null
     .select("full_name, role, daycare_id, daycares(name)")
     .eq("id", user.id)
     .single();
-  if (!profile) return null;
+  if (!profile || !profile.daycare_id) return null;
 
   const daycare = profile.daycares as unknown as { name: string } | null;
 

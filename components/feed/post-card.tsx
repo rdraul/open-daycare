@@ -140,7 +140,8 @@ export function PostCard({ post, currentUserId, kids = [], rooms = [] }: PostCar
             {authorLabel}
           </div>
           <div className="text-[12.5px] text-faint">
-            {post.publishedTime} · publicado por vos
+            {post.publishedTime}
+            {isAuthor && " · publicado por vos"}
           </div>
         </div>
 

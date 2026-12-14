@@ -1,55 +1,61 @@
 import type { ReactNode } from "react";
 import { MobileTopBar } from "@/components/layout/mobile-top-bar";
+import { getNavigationItems } from "@/components/layout/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
-import { createServerClient } from "@/utils/supabase/server";
+import {
+  getCurrentUserContext,
+  initialsOf,
+  isStaffRole,
+  roleLabelFor,
+} from "@/lib/data/current-user";
 
 interface AppShellProps {
   roomShortName: string;
   children: ReactNode;
   onOpenNewPost?: () => void;
+  activePath?: string;
 }
 
 export async function AppShell({
   roomShortName,
   children,
   onOpenNewPost,
+  activePath = "/",
 }: AppShellProps) {
-  // Create Supabase server client to get the real user session
-  const supabase = await createServerClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  // Identity and role come from the DB profile (public.users), never from
+  // Auth session metadata.
+  const context = await getCurrentUserContext();
+  const isStaff = isStaffRole(context?.role);
 
-  // Extract user data for the sidebar and top bar
-  const sidebarUser = session
+  const sidebarUser = context
     ? {
-        name:
-          session.user.user_metadata?.name ||
-          session.user.user_metadata?.full_name ||
-          session.user.email?.split("@")[0] ||
-          "Usuario",
-        role: session.user.role || "Maestra",
-        initials:
-          session.user.user_metadata?.initials ||
-          (session.user.email?.split("@")[0] || "U")
-            .split("")
-            .join("")
-            .toUpperCase().substring(0, 2),
+        name: context.fullName,
+        role: roleLabelFor(context.role),
+        initials: initialsOf(context.fullName),
       }
     : undefined;
+
+  const navigationItems = context ? getNavigationItems(isStaff) : [];
 
   return (
     <div className="flex min-h-screen bg-cream lg:h-screen lg:overflow-hidden">
       <Sidebar
         roomShortName={roomShortName}
         currentUser={sidebarUser}
+        isStaff={isStaff}
+        navigationItems={navigationItems}
+        activePath={activePath}
         onOpenNewPost={onOpenNewPost}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileTopBar currentUser={sidebarUser} />
+        <MobileTopBar
+          currentUser={sidebarUser}
+          navigationItems={navigationItems}
+          activePath={activePath}
+        />
 
-        <main className="min-w-0 flex-1 lg:h-screen lg:overflow-y-auto">
+        <main className="min-w-0 flex-1 pb-20 lg:h-screen lg:overflow-y-auto lg:pb-0">
           {children}
         </main>
       </div>

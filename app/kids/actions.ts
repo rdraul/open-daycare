@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/utils/supabase/server";
 import type { NewChildInput } from "@/lib/child-input";
+import { getCurrentUserContext, isStaffRole } from "@/lib/data/current-user";
 
 export type CreateChildResult = { ok: true } | { ok: false; error: string };
 
@@ -15,6 +16,11 @@ function todayIsoDate(): string {
 
 // Staff-only insert (enforced by the children_staff_write RLS policy).
 export async function createChild(input: NewChildInput): Promise<CreateChildResult> {
+  const context = await getCurrentUserContext();
+  if (!context || !isStaffRole(context.role)) {
+    return { ok: false, error: "Solo el personal de la guardería puede agregar niños" };
+  }
+
   const fullName = input.fullName?.trim() ?? "";
   if (!fullName) return { ok: false, error: "El nombre completo es obligatorio" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) {

@@ -14,6 +14,7 @@ import type { DbRoom, RoomSection } from "@/lib/data/children";
 interface KidsBoardProps {
   rooms: DbRoom[];
   sections: RoomSection[];
+  canManage: boolean;
 }
 
 function normalizeForSearch(value: string): string {
@@ -23,7 +24,7 @@ function normalizeForSearch(value: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-export function KidsBoard({ rooms, sections }: KidsBoardProps) {
+export function KidsBoard({ rooms, sections, canManage }: KidsBoardProps) {
   const router = useRouter();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -36,7 +37,12 @@ export function KidsBoard({ rooms, sections }: KidsBoardProps) {
         ? section.children.filter((child) => normalizeForSearch(child.name).includes(normalizedQuery))
         : section.children,
     }))
-    .filter((section) => normalizedQuery === "" || section.children.length > 0);
+    .filter(
+      (section) =>
+        (normalizedQuery === "" || section.children.length > 0) &&
+        // Parents only see rooms holding their own linked children.
+        (canManage || section.children.length > 0),
+    );
   const hasNoMatches = normalizedQuery !== "" && visibleSections.length === 0;
 
   async function handleAddChild(input: NewChildInput) {
@@ -49,16 +55,21 @@ export function KidsBoard({ rooms, sections }: KidsBoardProps) {
   // this client board is passed as its child.
   return (
       <div className="mx-auto w-full max-w-[880px] px-4 pt-[34px] pb-20 sm:px-10">
-        <NinosHeader onAddClick={() => setIsAddOpen(true)} />
-        <NinosSearch value={searchQuery} onChange={setSearchQuery} />
+        <NinosHeader
+          canManage={canManage}
+          onAddClick={canManage ? () => setIsAddOpen(true) : undefined}
+        />
+        {canManage && <NinosSearch value={searchQuery} onChange={setSearchQuery} />}
 
         {hasNoMatches ? (
           <p className="rounded-[18px] border border-line bg-surface px-[22px] py-5 text-[14.5px] text-muted">
             Sin resultados para “{searchQuery.trim()}”.
           </p>
-        ) : sections.length === 0 ? (
+        ) : visibleSections.length === 0 ? (
           <p className="rounded-[18px] border border-line bg-surface px-[22px] py-5 text-[14.5px] text-muted">
-            Todavía no hay salas en esta guardería.
+            {canManage
+              ? "Todavía no hay salas en esta guardería."
+              : "Todavía no tenés hijos vinculados. Cuando la guardería vincule a tu familia, vas a ver a tus hijos acá."}
           </p>
         ) : (
           <div className="flex flex-col gap-8">
@@ -80,12 +91,14 @@ export function KidsBoard({ rooms, sections }: KidsBoardProps) {
           </div>
         )}
 
-        <AddChildModal
-          open={isAddOpen}
-          rooms={rooms}
-          onClose={() => setIsAddOpen(false)}
-          onAdd={handleAddChild}
-        />
+        {canManage && (
+          <AddChildModal
+            open={isAddOpen}
+            rooms={rooms}
+            onClose={() => setIsAddOpen(false)}
+            onAdd={handleAddChild}
+          />
+        )}
       </div>
   );
 }

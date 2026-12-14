@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { KidsBoard } from "@/app/kids/kids-board";
 import { getKidsBoardData } from "@/lib/data/children";
+import { isStaffRole } from "@/lib/data/current-user";
 
 // Session- and clock-dependent: render blocking at request time (Next 16).
 export const instant = false;
@@ -22,8 +23,12 @@ export default async function NinosPage() {
   }
 
   return (
-    <AppShell roomShortName={data.rooms[0]?.name ?? "Soles"}>
-      <KidsBoard rooms={data.rooms} sections={data.sections} />
+    <AppShell roomShortName={data.rooms[0]?.name ?? "Soles"} activePath="/kids">
+      <KidsBoard
+        rooms={data.rooms}
+        sections={data.sections}
+        canManage={isStaffRole(data.context.role)}
+      />
     </AppShell>
   );
 }

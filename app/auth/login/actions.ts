@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { safeCallbackUrl } from '@/lib/auth/callback-url'
 
 export async function signIn(_prevState: unknown, formData: FormData) {
   const supabase = createClient(await cookies())
@@ -20,5 +21,5 @@ export async function signIn(_prevState: unknown, formData: FormData) {
   }
 
   revalidatePath('/', 'layout')
-  redirect('/')
+  redirect(safeCallbackUrl(formData.get('callbackUrl')))
 }

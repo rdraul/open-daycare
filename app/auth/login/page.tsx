@@ -14,6 +14,10 @@ export default function LoginPage() {
     setLoading(true);
 
     const formData = new FormData(event.currentTarget);
+    const callbackUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl",
+    );
+    if (callbackUrl) formData.set("callbackUrl", callbackUrl);
     const result = await signIn(null, formData);
 
     if (result?.error) {

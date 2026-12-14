@@ -6,6 +6,8 @@ import {
   getCurrentUserContext,
   initialsOf,
   firstNameOf,
+  isStaffRole,
+  roleLabelFor,
 } from "@/lib/data/current-user";
 import type { CurrentUserContext } from "@/lib/data/current-user";
 
@@ -38,12 +40,6 @@ interface DbPostRow {
   reactions: Array<{ user_id: string }> | null;
   comments: Array<{ count: number }> | null;
 }
-
-const ROLE_LABELS: Record<CurrentUserContext["role"], string> = {
-  staff: "Maestra",
-  admin: "Admin",
-  parent: "Familia",
-};
 
 function embedCount(rows: Array<{ count: number }> | null): number {
   return rows?.[0]?.count ?? 0;
@@ -167,7 +163,7 @@ export async function getFeedData(): Promise<FeedData | null> {
 
   const posts = rows.map((row) => mapPostToCard(row, context.userId, signedUrlByPath));
 
-  const isStaff = context.role === "staff" || context.role === "admin";
+  const isStaff = isStaffRole(context.role);
   let postableChildren: Child[] = [];
   if (isStaff && rooms.length > 0) {
     const { data: childRows } = await supabase
@@ -189,7 +185,7 @@ export async function getFeedData(): Promise<FeedData | null> {
     rooms,
     currentUser: {
       name: context.fullName,
-      role: ROLE_LABELS[context.role],
+      role: roleLabelFor(context.role),
       initials: initialsOf(context.fullName),
     },
     daycareName: context.daycareName,

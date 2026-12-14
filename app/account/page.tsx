@@ -16,7 +16,7 @@ export default async function AccountPage() {
 
   // If no session, redirect to login
   if (!session) {
-    return redirect('/login');
+    return redirect('/auth/login?callbackUrl=/account');
   }
 
   // If session is valid, render the protected content

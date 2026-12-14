@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/utils/supabase/server";
-import { getCurrentUserContext } from "@/lib/data/current-user";
+import { getCurrentUserContext, isStaffRole } from "@/lib/data/current-user";
 
 export type DbPostType = "meal" | "nap" | "activity" | "achievement" | "photo" | "announcement";
 
@@ -100,7 +100,7 @@ async function validatePostFields(
 // clears links/photos); the caller removes already-uploaded storage objects.
 export async function createPost(input: CreatePostInput): Promise<CreatePostResult> {
   const context = await getCurrentUserContext();
-  if (!context || (context.role !== "staff" && context.role !== "admin")) {
+  if (!context || !isStaffRole(context.role)) {
     return { ok: false, error: "Solo el personal de la guardería puede publicar" };
   }
   const fields = await validatePostFields(input, context.userId, context.daycareId);
@@ -160,7 +160,7 @@ export interface UpdatePostInput extends CreatePostInput {
 // appended after the kept ones. Consent/announcement rules re-apply.
 export async function updatePost(postId: string, input: UpdatePostInput): Promise<UpdatePostResult> {
   const context = await getCurrentUserContext();
-  if (!context || (context.role !== "staff" && context.role !== "admin")) {
+  if (!context || !isStaffRole(context.role)) {
     return { ok: false, error: "Solo el personal de la guardería puede editar" };
   }
 
@@ -237,6 +237,9 @@ export async function updatePost(postId: string, input: UpdatePostInput): Promis
 export async function deletePost(postId: string): Promise<DeletePostResult & { photoPaths?: string[] }> {
   const context = await getCurrentUserContext();
   if (!context) return { ok: false, error: "Iniciá sesión para borrar" };
+  if (!isStaffRole(context.role)) {
+    return { ok: false, error: "Solo el personal de la guardería puede borrar" };
+  }
 
   const supabase = await createServerClient();
   const { data: existing } = await supabase

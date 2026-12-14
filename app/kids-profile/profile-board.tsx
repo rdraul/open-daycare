@@ -14,11 +14,12 @@ import type { ChildProfileData } from "@/lib/mock-data";
 
 interface ProfileBoardProps {
   data: ChildProfileData;
-  canEditSummary: boolean;
+  isStaff: boolean;
 }
 
 // AppShell is rendered by the server page; this board is its client child.
-export function ProfileBoard({ data, canEditSummary }: ProfileBoardProps) {
+export function ProfileBoard({ data, isStaff }: ProfileBoardProps) {
+  const canEditSummary = isStaff;
   const router = useRouter();
   const [showLinkParent, setShowLinkParent] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -67,18 +68,24 @@ export function ProfileBoard({ data, canEditSummary }: ProfileBoardProps) {
             />
             <ParentsList
               parents={data.parents}
-              onLinkClick={() => setShowLinkParent(true)}
-              onResendInvitation={(invitationId) => void handleResendInvitation(invitationId)}
+              onLinkClick={isStaff ? () => setShowLinkParent(true) : undefined}
+              onResendInvitation={
+                isStaff
+                  ? (invitationId) => void handleResendInvitation(invitationId)
+                  : undefined
+              }
             />
           </div>
         </div>
       </div>
-      <LinkParentModal
-        open={showLinkParent}
-        kidName={data.child.name}
-        onClose={() => setShowLinkParent(false)}
-        onLink={handleLinkParent}
-      />
+      {isStaff && (
+        <LinkParentModal
+          open={showLinkParent}
+          kidName={data.child.name}
+          onClose={() => setShowLinkParent(false)}
+          onLink={handleLinkParent}
+        />
+      )}
     </>
   );
 }

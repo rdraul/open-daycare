@@ -3,7 +3,7 @@ import { formatBirthDateDisplay } from "@/lib/mock-data";
 import type { ChildProfileData, Parent } from "@/lib/mock-data";
 import { mapChildToCard } from "@/lib/data/children";
 import type { DbChildRow } from "@/lib/data/children";
-import { initialsOf } from "@/lib/data/current-user";
+import { getCurrentUserContext, initialsOf, isStaffRole } from "@/lib/data/current-user";
 import { RELATIONSHIP_LABELS } from "@/lib/invitation-input";
 import type { RelationshipType } from "@/lib/invitation-input";
 
@@ -66,12 +66,18 @@ export async function getChildProfile(childId: string): Promise<ChildProfileBund
       status: row.users!.status === "active" ? "activa" : "pendiente",
     }));
 
-  const { data: invitationRows } = await supabase
-    .from("invitations")
-    .select("id, full_name, relationship, status, expires_at")
-    .eq("child_id", childId)
-    .eq("status", "pending")
-    .order("created_at", { ascending: false });
+  // Defense in depth: pending invitations never reach a parent's payload,
+  // even though the current RLS policy would let them read those rows.
+  const context = await getCurrentUserContext();
+  const includePendingInvitations = isStaffRole(context?.role);
+  const { data: invitationRows } = includePendingInvitations
+    ? await supabase
+        .from("invitations")
+        .select("id, full_name, relationship, status, expires_at")
+        .eq("child_id", childId)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+    : { data: null };
   const now = Date.now();
   const pendingParents: Parent[] = ((invitationRows ?? []) as unknown as Array<{
     id: string;
