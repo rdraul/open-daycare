@@ -27,6 +27,7 @@ export interface DbChildRow {
   birth_date: string | null;
   medical_notes: string | null;
   allergy_tags: string[] | null;
+  photo_consent?: boolean | null;
   parent_children: Array<{ count: number }> | null;
 }
 
@@ -90,6 +91,7 @@ export function mapChildToCard(row: DbChildRow, roomName: string): Child {
     room: roomName,
     birthdate: birthDateDisplay(row.birth_date),
     medicalNotes: row.medical_notes ?? undefined,
+    photoConsent: row.photo_consent ?? true,
   };
 }
 

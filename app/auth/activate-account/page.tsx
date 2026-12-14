@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ActivateForm } from "@/app/auth/activate-account/activate-form";
 
+// searchParams-dependent: render blocking at request time (Next 16).
+export const instant = false;
+
 interface ActivateAccountPageProps {
   searchParams: Promise<{ code?: string; email?: string }>;
 }

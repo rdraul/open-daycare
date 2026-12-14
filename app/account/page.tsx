@@ -1,9 +1,12 @@
 import { createServerClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
-export const dynamic = "force-dynamic";
+// Session-dependent: render blocking at request time (Next 16).
+export const instant = false;
 
 export default async function AccountPage() {
+  await connection();
   const supabase = await createServerClient();
   
   // Get the current session
@@ -42,16 +45,14 @@ export default async function AccountPage() {
           </div>
           
           <div className="mt-8 pt-8 border-t border-[#EADFD0]">
-            <button
-              onClick={() => {
-                const supa = await createServerClient();
-                supabase.auth.signOut();
-                redirect('/login');
-              }}
-              className="w-full py-[12px] rounded-[12px] bg-gradient-to-b from-[#F4977E] to-[#EE8164] text-white font-black text-[15px] shadow-[0_5px_10px_-2px_rgba(238,129,100,0.7)]"
-            >
-              Cerrar sesión
-            </button>
+            <form action="/auth/signout" method="get">
+              <button
+                type="submit"
+                className="w-full py-[12px] rounded-[12px] bg-gradient-to-b from-[#F4977E] to-[#EE8164] text-white font-black text-[15px] shadow-[0_5px_10px_-2px_rgba(238,129,100,0.7)]"
+              >
+                Cerrar sesión
+              </button>
+            </form>
           </div>
         </div>
       </div>

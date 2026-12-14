@@ -36,7 +36,11 @@ export default async function HomePage() {
         />
         {data.isStaff && (
           <Suspense fallback={null}>
-            <FeedComposer currentUser={data.currentUser} kids={data.postableChildren} />
+            <FeedComposer
+              currentUser={data.currentUser}
+              kids={data.postableChildren}
+              rooms={data.rooms}
+            />
           </Suspense>
         )}
 
@@ -47,7 +51,13 @@ export default async function HomePage() {
         ) : (
           <div className="flex flex-col gap-4">
             {data.posts.map((post) => (
-              <PostCard key={post.id} post={post} />
+              <PostCard
+                key={post.id}
+                post={post}
+                currentUserId={data.isStaff ? data.context.userId : undefined}
+                kids={data.isStaff ? data.postableChildren : []}
+                rooms={data.rooms}
+              />
             ))}
           </div>
         )}

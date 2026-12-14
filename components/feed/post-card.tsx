@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   CommentIcon,
   HeartIcon,
@@ -9,15 +10,25 @@ import {
   PhotoIcon,
 } from "@/components/icons";
 import { PostTypeBadge } from "@/components/feed/post-type-badge";
-import { addComment, getComments, toggleReaction } from "@/app/feed/actions";
-import type { PostCommentView } from "@/app/feed/actions";
-import type { FeedPost } from "@/lib/mock-data";
+import { addComment, deletePost, getComments, toggleReaction, updatePost } from "@/app/feed/actions";
+import type { DbPostType, PostCommentView } from "@/app/feed/actions";
+import { NewPostModal } from "@/components/home/NewPostModal";
+import type { NewPostSelection } from "@/components/home/NewPostModal";
+import { removePostPhotos, uploadPostPhotos } from "@/lib/storage/post-photos";
+import type { Child, FeedPost } from "@/lib/mock-data";
 
 interface PostCardProps {
   post: FeedPost;
+  currentUserId?: string;
+  kids?: Child[];
+  rooms?: Array<{ id: string; name: string }>;
 }
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, currentUserId, kids = [], rooms = [] }: PostCardProps) {
+  const router = useRouter();
+  const isAuthor = Boolean(currentUserId && post.authorId === currentUserId);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [likes, setLikes] = useState(post.likes);
   const [reacted, setReacted] = useState(post.reactedByMe ?? false);
   const [reactionBusy, setReactionBusy] = useState(false);
@@ -65,6 +76,39 @@ export function PostCard({ post }: PostCardProps) {
     }
   }
 
+  async function handleEditPublish(selection: NewPostSelection) {
+    const newPhotoPaths = await uploadPostPhotos(selection.photoFiles);
+    try {
+      const result = await updatePost(post.id, {
+        type: selection.type as DbPostType,
+        body: selection.body,
+        childIds: selection.childIds,
+        roomId: selection.roomId,
+        photoPaths: newPhotoPaths,
+        keepPhotoIds: selection.keepPhotoIds,
+      });
+      if (!result.ok) throw new Error(result.error);
+    } catch (error) {
+      await removePostPhotos(newPhotoPaths);
+      throw error;
+    }
+    await removePostPhotos(selection.removedPhotoPaths);
+    router.refresh();
+  }
+
+  async function handleDelete() {
+    if (!window.confirm("¿Borrar esta publicación? No se puede deshacer.")) return;
+    setDeleting(true);
+    const result = await deletePost(post.id);
+    if (!result.ok) {
+      setDeleting(false);
+      window.alert(result.error);
+      return;
+    }
+    await removePostPhotos(result.photoPaths ?? []);
+    router.refresh();
+  }
+
   async function handleAddComment(e: React.FormEvent) {
     e.preventDefault();
     const body = commentDraft.trim();
@@ -107,21 +151,40 @@ export function PostCard({ post }: PostCardProps) {
 
       <p className="m-0 text-[15.5px] leading-[1.55] text-[#4A4038]">{post.body}</p>
 
-      {post.photo?.url ? (
-        <a
-          href={post.photo.url}
-          target="_blank"
-          rel="noreferrer"
-          className="relative mt-[14px] block h-[200px] overflow-hidden rounded-2xl"
+      {post.photos && post.photos.length > 0 ? (
+        <div
+          className={`mt-[14px] grid gap-[8px] ${
+            post.photos.length === 1 ? "grid-cols-1" : "grid-cols-2"
+          }`}
         >
-          <Image
-            fill
-            src={post.photo.url}
-            alt={post.photo.alt}
-            sizes="(max-width: 880px) 100vw, 880px"
-            className="object-cover"
-          />
-        </a>
+          {post.photos.map((photo) =>
+            photo.url ? (
+              <a
+                key={photo.id}
+                href={photo.url}
+                target="_blank"
+                rel="noreferrer"
+                className="relative block h-[200px] overflow-hidden rounded-2xl"
+              >
+                <Image
+                  fill
+                  src={photo.url}
+                  alt={photo.alt}
+                  sizes="(max-width: 880px) 100vw, 880px"
+                  className="object-cover"
+                />
+              </a>
+            ) : (
+              <div
+                key={photo.id}
+                className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-[#DBCDBA] bg-[#F4ECE1] text-[#B0A290]"
+              >
+                <PhotoIcon />
+                <span className="text-[13.5px]">{photo.alt}</span>
+              </div>
+            ),
+          )}
+        </div>
       ) : post.photo ? (
         <a
           href="#"
@@ -158,10 +221,43 @@ export function PostCard({ post }: PostCardProps) {
 
         <span className="flex-1" />
 
-        <a href="#" className="text-sm font-extrabold text-[#C5503A]">
-          Editar
-        </a>
+        {isAuthor && (
+          <>
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="text-sm font-extrabold text-[#C5503A] hover:underline"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+              className="text-sm font-extrabold text-red-600 hover:underline disabled:opacity-50"
+            >
+              {deleting ? "Borrando…" : "Borrar"}
+            </button>
+          </>
+        )}
       </div>
+
+      {isAuthor && (
+        <NewPostModal
+          open={editOpen}
+          kids={kids}
+          rooms={rooms}
+          initial={{
+            type: post.type,
+            body: post.body,
+            childIds: post.childIds ?? [],
+            roomId: post.roomId ?? null,
+            existingPhotos: post.photos ?? [],
+          }}
+          onClose={() => setEditOpen(false)}
+          onPublish={handleEditPublish}
+        />
+      )}
 
       {showComments && (
         <div className="mt-[14px] border-t border-[#F0E6D8] pt-[14px]">

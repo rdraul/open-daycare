@@ -14,8 +14,18 @@ export type PostAudience =
   | { kind: "childFamily"; childName: string }
   | { kind: "room" };
 
+export interface FeedPostPhoto {
+  id: string;
+  path: string;
+  url?: string; // signed URL minted at read time (private bucket)
+  alt: string;
+}
+
 export interface FeedPost {
   id: string;
+  authorId?: string;
+  roomId?: string | null;
+  childIds?: string[];
   type: PostType;
   author: PostAuthor;
   publishedTime: string;
@@ -24,6 +34,7 @@ export interface FeedPost {
   likes: number;
   comments: number;
   photo?: { alt: string; url?: string };
+  photos?: FeedPostPhoto[];
   reactedByMe?: boolean;
 }
 
@@ -153,6 +164,7 @@ export interface Child {
   room?: string;
   birthdate?: string;
   medicalNotes?: string;
+  photoConsent?: boolean;
 }
 
 export interface DailySummaryView {
